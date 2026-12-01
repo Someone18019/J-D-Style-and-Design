@@ -20,26 +20,51 @@ function toast(text) {
 // ===== DIALOG: asks a question in the page (instead of browser pop-ups) =====
 // fields: [{ name, label, type: "text" | "number" | "select" | "textarea", value, options }]
 // Resolves with the entered values, or null if cancelled.
-function dialog({ title, text = "", fields = [], ok = "OK", danger = false }) {
+function dialog({ title, text = "", secret = "", fields = [], ok = "OK", danger = false }) {
   return new Promise((resolve) => {
-    const back = document.createElement("div");
-    back.className = "modal-back";
-    const input = (f) => {
-      if (f.type === "select")
-        return "<select name='" + esc(f.name) + "'>" + f.options.map((o) =>
-          "<option value='" + esc(o.value) + "'" + (o.value === f.value ? " selected" : "") + ">" + esc(o.label) + "</option>").join("") + "</select>";
-      if (f.type === "textarea") return "<textarea name='" + esc(f.name) + "'>" + esc(f.value || "") + "</textarea>";
-      return "<input name='" + esc(f.name) + "' type='" + (f.type || "text") + "' value='" + esc(f.value ?? "") + "'" +
-        (f.type === "number" ? " min='0' step='any'" : "") + ">";
-    };
-    back.innerHTML =
-      "<form class='modal glass' role='dialog' aria-modal='true' aria-labelledby='modalTitle'>" +
-      "<h2 id='modalTitle'>" + esc(title) + "</h2>" + (text ? "<p class='hint'>" + esc(text) + "</p>" : "") +
-      fields.map((f) => "<label class='field'>" + esc(f.label) + input(f) + "</label>").join("") +
-      "<div class='btn-row'><button class='btn" + (danger ? " danger" : "") + "' type='submit'>" + esc(ok) + "</button>" +
-      "<button class='btn ghost' type='button' data-cancel>Cancel</button></div></form>";
-    document.body.appendChild(back);
+    const back = tpl("tpl-dialog").firstElementChild;
     const form = back.querySelector("form");
+    back.querySelector("#modalTitle").textContent = title;
+    const set = (name, value) => {
+      const el = slot(back, name);
+      if (value) el.textContent = value;
+      else el.remove();
+    };
+    set("text", text);
+    set("secret", secret);
+    const okBtn = slot(back, "ok");
+    okBtn.textContent = ok;
+    okBtn.classList.toggle("danger", danger);
+    const holder = slot(back, "fields");
+    fields.forEach((f) => {
+      const row = tpl("tpl-field").firstElementChild;
+      fill(row, { label: f.label });
+      let el;
+      if (f.type === "select") {
+        el = document.createElement("select");
+        f.options.forEach((o) => {
+          const op = document.createElement("option");
+          op.value = o.value;
+          op.textContent = o.label;
+          op.selected = o.value === f.value;
+          el.append(op);
+        });
+      } else if (f.type === "textarea") {
+        el = document.createElement("textarea");
+        el.value = f.value || "";
+      } else {
+        el = document.createElement("input");
+        el.type = f.type || "text";
+        el.value = f.value ?? "";
+        if (f.type === "number") { el.min = "0"; el.step = "any"; }
+      }
+      el.name = f.name;
+      row.append(el);
+      holder.append(row);
+    });
+    holder.removeAttribute("data-slot");
+    back.querySelectorAll("[data-slot]").forEach((e) => e.removeAttribute("data-slot"));
+    document.body.appendChild(back);
     const before = document.activeElement;
     (form.querySelector("input, select, textarea") || form.querySelector("button")).focus();
     const close = (value) => {
@@ -112,13 +137,35 @@ function lastEvent(inv) {
 }
 
 // ===== ROUTER =====
+// Which menu option each page belongs to (the left panel highlights it)
+const SECTION = {
+  overview: "home", search: "home",
+  devices: "devices",
+  account: "account", access: "account", settings: "account",
+  invoices: "finances", invoice: "finances", subscriptions: "finances", pricing: "finances", services: "finances",
+  clients: "projects",
+};
+const SUBTABS = {
+  finances: [["invoices", "Invoices"], ["subscriptions", "Subscriptions"], ["pricing", "Pricing & services"], ["services", "Services guide"]],
+  account: [["account", "Sign-in & security"], ["access", "Client access"], ["settings", "Business settings"]],
+};
+
 function route() {
-  const hash = location.hash.slice(1) || "overview";
-  const [view, arg] = hash.split("/");
+  if (document.body.classList.contains("locked")) return; // nothing is drawn behind the lock screen
+  const hash = location.hash.slice(1);
+  const [view, arg] = (hash || "menu").split("/");
+  // No page chosen yet: show the big centered menu. Choosing an option shrinks it to the left.
+  const launcher = view === "menu";
+  document.body.classList.toggle("launcher", launcher);
+  if (launcher) {
+    lastViewKey = "";
+    return;
+  }
+  const section = SECTION[view] || "home";
   document.querySelectorAll(".side-nav a").forEach((a) => {
-    const v = view === "invoice" ? "invoices" : view;
-    a.classList.toggle("active", a.dataset.view === v);
+    a.classList.toggle("active", a.dataset.section === section);
   });
+  if (typeof placeGlide === "function") placeGlide();
   const data = Store.load();
   if (view === "invoice" && arg) renderEditor(data, decodeURIComponent(arg));
   else if (view === "invoices") renderInvoices(data);
@@ -126,13 +173,37 @@ function route() {
   else if (view === "subscriptions") renderSubscriptions(data);
   else if (view === "pricing") renderPricing(data);
   else if (view === "settings") renderSettings(data);
+  else if (view === "services") renderServices(data);
+  else if (view === "account") renderAccount(data);
+  else if (view === "access") renderAccess(data);
+  else if (view === "devices") renderDevices();
   else if (view === "search") renderSearch(data, decodeURIComponent(arg || ""));
   else renderOverview(data);
+
+  // Finances and Account each hold several pages, so show tabs for them
+  const tabs = SUBTABS[section];
+  if (tabs) {
+    const cur = view === "invoice" ? "invoices" : view;
+    main.insertAdjacentHTML(
+      "afterbegin",
+      "<nav class='subtabs' aria-label='" + section + "'>" +
+        tabs.map(([v, l]) => "<a href='#" + v + "'" + (v === cur ? " class='on'" : "") + ">" + l + "</a>").join("") +
+        "</nav>",
+    );
+  }
 
   // Play the entrance animation only when moving to a different page
   const key = view === "search" ? "search" : hash;
   if (key !== lastViewKey) animateIn();
   lastViewKey = key;
+}
+
+// ===== DEVICES: install, backup and demo data =====
+const devicesPanel = document.getElementById("devicesPanel");
+function renderDevices() {
+  main.innerHTML = "<header class='view-head'><div><h1>Devices</h1><p>Install the app, and keep your data safe.</p></div></header>";
+  devicesPanel.hidden = false;
+  main.appendChild(devicesPanel);
 }
 let lastViewKey = "";
 window.addEventListener("hashchange", route);
@@ -1285,8 +1356,217 @@ document.getElementById("resetBtn").addEventListener("click", async () => {
   route();
 });
 
+// ===== GLIDING HIGHLIGHT: one bubble slides to whichever menu button you point at =====
+const sideNav = document.querySelector(".side-nav");
+const glide = document.createElement("span");
+glide.className = "nav-glide";
+glide.setAttribute("aria-hidden", "true");
+sideNav.prepend(glide);
+let glideTarget = null; // the button under the pointer
+function placeGlide(instant) {
+  const target = glideTarget || sideNav.querySelector("a.active");
+  if (!target || document.body.classList.contains("launcher")) {
+    glide.classList.remove("on");
+    return;
+  }
+  const first = !glide.classList.contains("on");
+  if (instant || first) glide.style.transition = "none";
+  glide.style.width = target.offsetWidth + "px";
+  glide.style.height = target.offsetHeight + "px";
+  glide.style.transform = "translate(" + target.offsetLeft + "px," + target.offsetTop + "px)";
+  glide.classList.add("on");
+  glide.classList.toggle("gold", target.classList.contains("active"));
+  if (instant || first) {
+    void glide.offsetWidth;
+    glide.style.transition = "";
+  }
+}
+sideNav.querySelectorAll("a").forEach((a) => {
+  a.addEventListener("mouseenter", () => { glideTarget = a; placeGlide(); });
+  a.addEventListener("mouseleave", () => { glideTarget = null; placeGlide(); });
+});
+new ResizeObserver(() => placeGlide(true)).observe(sideNav);
+window.addEventListener("hashchange", () => setTimeout(placeGlide, 0));
+
+// ===== POINTER LIGHT: a soft highlight eases after the cursor across each glass panel =====
+const lights = new WeakMap();
+document.addEventListener("pointermove", (e) => {
+  const el = e.target.closest && e.target.closest(".glass, .side");
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  let s = lights.get(el);
+  if (!s) lights.set(el, (s = { x: e.clientX - r.left, y: e.clientY - r.top, raf: 0 }));
+  s.tx = e.clientX - r.left;
+  s.ty = e.clientY - r.top;
+  if (s.raf) return;
+  s.raf = requestAnimationFrame(function step() {
+    s.x += (s.tx - s.x) * 0.2;
+    s.y += (s.ty - s.y) * 0.2;
+    el.style.setProperty("--px", s.x + "px");
+    el.style.setProperty("--py", s.y + "px");
+    s.raf = Math.abs(s.tx - s.x) + Math.abs(s.ty - s.y) > 0.5 ? requestAnimationFrame(step) : 0;
+  });
+});
+
+// ===== DROP-DOWN MENUS: hover a menu button for 0.3 seconds to open its shortcuts =====
+// The menus' links are written in the tpl-flyouts template in dashboard.html
+const HOVER_DELAY = 300; // milliseconds
+const flyout = document.createElement("div");
+flyout.className = "flyout glass";
+flyout.setAttribute("role", "menu");
+document.body.appendChild(flyout);
+let openTimer = 0;
+let closeTimer = 0;
+
+function closeFlyout() {
+  clearTimeout(openTimer);
+  clearTimeout(closeTimer);
+  flyout.classList.remove("open");
+}
+function openFlyout(link) {
+  const menu = document.querySelector("#tpl-flyouts").content.querySelector('[data-for="' + link.dataset.section + '"]');
+  if (!menu) return;
+  const title = document.createElement("div");
+  title.className = "flyout-title";
+  title.textContent = menu.dataset.title;
+  flyout.replaceChildren(title);
+  [...menu.children].forEach((src, k) => {
+    const a = src.cloneNode(true);
+    a.setAttribute("role", "menuitem");
+    a.style.setProperty("--k", k);
+    flyout.append(a);
+  });
+  const r = link.getBoundingClientRect();
+  const w = Math.max(210, flyout.offsetWidth);
+  if (window.matchMedia("(max-width: 760px)").matches) {
+    // Phone: the menu is a bar along the bottom, so open upward
+    flyout.style.left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8) + "px";
+    flyout.style.top = "auto";
+    flyout.style.bottom = innerHeight - r.top + 8 + "px";
+  } else {
+    flyout.style.left = Math.min(r.right + 12, innerWidth - w - 8) + "px";
+    flyout.style.top = Math.max(8, Math.min(r.top, innerHeight - flyout.offsetHeight - 8)) + "px";
+    flyout.style.bottom = "auto";
+  }
+  flyout.classList.add("open");
+}
+document.querySelectorAll(".side-nav a").forEach((a) => {
+  a.addEventListener("mouseenter", () => {
+    clearTimeout(closeTimer);
+    clearTimeout(openTimer);
+    openTimer = setTimeout(() => openFlyout(a), HOVER_DELAY);
+  });
+  a.addEventListener("mouseleave", () => {
+    clearTimeout(openTimer);
+    closeTimer = setTimeout(closeFlyout, 250);
+  });
+  a.addEventListener("click", closeFlyout);
+});
+flyout.addEventListener("mouseenter", () => clearTimeout(closeTimer));
+flyout.addEventListener("mouseleave", () => (closeTimer = setTimeout(closeFlyout, 250)));
+flyout.addEventListener("click", closeFlyout);
+window.addEventListener("hashchange", closeFlyout);
+document.addEventListener("keydown", (e) => e.key === "Escape" && closeFlyout());
+
+// ===== BACKUP AND RESTORE (the data only lives in this browser, so keep a copy) =====
+// Backups can be locked with a passphrase (AES-256-GCM, key from PBKDF2-SHA256 with 250,000
+// rounds). A plain backup holds client details and the password hashes in readable text.
+const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function backupKey(pass, salt) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 250000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function lockBackup(text, pass) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await backupKey(pass, salt), new TextEncoder().encode(text));
+  return JSON.stringify({ jdsdBackup: "locked-1", salt: b64(salt), iv: b64(iv), data: b64(ct) });
+}
+async function unlockBackup(file, pass) {
+  const key = await backupKey(pass, unb64(file.salt));
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(file.iv) }, key, unb64(file.data)));
+}
+function looksLikeBackup(d) {
+  return d && typeof d === "object" && !Array.isArray(d) && Array.isArray(d.clients) && Array.isArray(d.invoices) &&
+    d.settings && typeof d.settings === "object" && !Array.isArray(d.settings) &&
+    d.clients.every((c) => c && typeof c === "object" && typeof c.id === "string") &&
+    d.invoices.every((i) => i && typeof i === "object" && typeof i.id === "string" && Array.isArray(i.events));
+}
+
+document.getElementById("exportBtn").addEventListener("click", async () => {
+  let text = JSON.stringify(Store.load(), null, 2);
+  if (Store.canHash()) {
+    const v = await dialog({ title: "Download a backup", text: "Type a passphrase to lock the file so only you can open it. Leave it empty for a plain file, which anyone who gets the file can read.", fields: [{ name: "pass", label: "Passphrase (optional)", type: "password" }], ok: "Download" });
+    if (!v) return;
+    if (v.pass) text = await lockBackup(text, v.pass);
+  }
+  const blob = new Blob([text], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "jd-dashboard-backup-" + Store.isoDay(new Date()) + ".json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast("Backup downloaded");
+});
+
+const importFile = document.getElementById("importFile");
+document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+importFile.addEventListener("change", async () => {
+  const file = importFile.files[0];
+  importFile.value = "";
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) return toast("That file is too big to be a backup");
+  let data;
+  try {
+    data = JSON.parse(await file.text());
+    if (data && data.jdsdBackup === "locked-1") {
+      const v = await dialog({ title: "Locked backup", text: "Enter the passphrase you used when you downloaded it.", fields: [{ name: "pass", label: "Passphrase", type: "password" }], ok: "Open" });
+      if (!v) return;
+      try {
+        data = JSON.parse(await unlockBackup(data, v.pass));
+      } catch (err) {
+        return toast("Wrong passphrase, or the file is damaged");
+      }
+    }
+    if (!looksLikeBackup(data)) throw 0;
+  } catch (err) {
+    toast("That isn't a dashboard backup file");
+    return;
+  }
+  if (!(await askConfirm("Restore this backup?", "Replaces everything in this browser with the backup's data.", "Restore", true))) return;
+  Store.save(data);
+  rememberEvents(Store.load());
+  toast("Backup restored");
+  route();
+});
+
+// ===== INSTALL BUTTON (shown only when the browser offers to install) =====
+const installBtn = document.getElementById("installBtn");
+let installPrompt = null;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  installPrompt = e;
+  installBtn.hidden = false;
+  document.getElementById("installNote").hidden = true;
+});
+installBtn.addEventListener("click", async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice;
+  installPrompt = null;
+  installBtn.hidden = true;
+});
+window.addEventListener("appinstalled", () => {
+  installBtn.hidden = true;
+});
+
 // ===== START =====
 const dueNow = Store.runSubscriptions();
 if (dueNow.length) setTimeout(() => toast(dueNow.length + " recurring invoice(s) created"), 400);
 rememberEvents(Store.load());
-route();
+registerAccountHandlers();
+registerServicesHandlers();
+requireUnlock().then(route); // asks for the password first if you set one

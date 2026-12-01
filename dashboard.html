@@ -2,8 +2,15 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#0b3d26" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="JD Dashboard" />
     <title>Dashboard | JD-Style and Design</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -18,39 +25,470 @@
     <div class="dash">
       <!-- Left menu (a bar along the top on phones) -->
       <aside class="side">
-        <a class="side-brand" href="index.html"
-          >JD-Style <span class="gold">and</span> Design</a
-        >
+        <a class="side-brand" href="#menu" aria-label="Open the menu">
+          <span class="brand-full">JD-Style <span class="gold">and</span> Design</span>
+          <span class="brand-mono">JD</span>
+        </a>
+        <p class="side-sub launcher-only">Where to?</p>
+        <nav class="side-nav" aria-label="Dashboard">
+          <a href="#overview" data-section="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span>Home</span></a>
+          <a href="#devices" data-section="devices"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="14" height="11" rx="2"/><path d="M8 19h4M10 15v4"/><rect x="18" y="8" width="3" height="10" rx="1"/></svg><span>Devices</span></a>
+          <a href="#account" data-section="account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>Account</span></a>
+          <a href="#invoices" data-section="finances"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/></svg><span>Finances</span></a>
+          <a href="#clients" data-section="projects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a>
+        </nav>
+        <p class="side-foot launcher-only">
+          <a href="index.html" target="_blank" rel="noopener">View website ↗</a>
+          <a href="terms.html" target="_blank" rel="noopener">Terms &amp; conditions ↗</a>
+        </p>
+      </aside>
+
+      <div class="topbar">
         <label class="search">
           <span class="sr-only">Search the dashboard</span>
           <input type="search" id="search" placeholder="Search…  ( / )" autocomplete="off" />
         </label>
-        <nav class="side-nav" aria-label="Dashboard">
-          <a href="#overview" data-view="overview">Overview</a>
-          <a href="#invoices" data-view="invoices">Invoices</a>
-          <a href="#subscriptions" data-view="subscriptions">Subscriptions</a>
-          <a href="#clients" data-view="clients">Clients</a>
-          <a href="#pricing" data-view="pricing">Pricing &amp; services</a>
-          <a href="#settings" data-view="settings">Settings</a>
-          <a href="terms.html" target="_blank" rel="noopener">Terms &amp; conditions ↗</a>
-        </nav>
-        <div class="side-demo">
-          <span class="badge">Demo</span>
-          <p>
-            Saved in this browser only. No real payments are made.
-          </p>
-          <button type="button" class="link-btn" id="seedBtn">Load sample data</button>
-          <button type="button" class="link-btn danger" id="resetBtn">Reset demo</button>
-        </div>
-      </aside>
+      </div>
 
       <!-- Each view is drawn by js/dashboard.js -->
       <main class="main" id="main"></main>
     </div>
 
+    <!-- The Devices page (moved into the main area by js/dashboard.js) -->
+    <div id="devicesPanel" hidden>
+      <section class="section glass">
+        <h2>This device</h2>
+        <p class="hint">Your data is saved in this browser only, and no real payments are made. Install the app to open it like any other app, even offline.</p>
+        <div class="btn-row"><button type="button" class="btn" id="installBtn" hidden>Install app</button><span class="hint" id="installNote">Use your browser's install option (address bar or menu) to add it to this device.</span></div>
+      </section>
+      <section class="section glass">
+        <h2>Backup</h2>
+        <p class="hint">Download a copy of everything, or restore one. Do this before clearing your browser data or switching devices.</p>
+        <div class="btn-row">
+          <button type="button" class="btn" id="exportBtn">Back up data</button>
+          <button type="button" class="btn" id="importBtn">Restore backup</button>
+          <input type="file" id="importFile" accept="application/json,.json" hidden />
+        </div>
+      </section>
+      <section class="section glass">
+        <h2>Demo data</h2>
+        <p class="hint">Fill the dashboard with sample clients and invoices, or wipe it clean.</p>
+        <div class="btn-row">
+          <button type="button" class="btn" id="seedBtn">Load sample data</button>
+          <button type="button" class="btn danger" id="resetBtn">Reset demo</button>
+        </div>
+      </section>
+    </div>
+
+<template id="tpl-services">
+  <header class="view-head"><div><h1>Services guide</h1><p>What it takes to build, launch and run a business website, with costs and a setup checklist for each part.</p></div></header>
+  <details class="section glass"><summary><b>What the earlier projects covered</b></summary>
+    <div class="past-grid">
+      <article class="past"><h3>JD-Style and Design (this dashboard)</h3>
+        <p><b>Goal.</b> Sell and run websites for Jamaican businesses: a quiz gives an estimate, then invoices, subscriptions and a client portal.</p>
+        <p><b>Services.</b> Website builds J$30,000–60,000 by type; HTTPS J$5,000; basic SEO J$8,000; domain J$3,000; logo J$15,000. Add-ons: own domain, advanced SEO (monthly), analytics, social media, hosting and maintenance J$4,000/month. 30% community discount. Payments split 15% / 35% / 50%.</p>
+        <p><b>Still needed.</b> Data lives in one browser, payments are a demo, and clients can't log in from another device until there is a backend.</p></article>
+      <article class="past"><h3>The Service Place Cleaning Services</h3>
+        <p><b>Goal.</b> Let customers see live prices and book a time, and let staff manage bookings with alerts.</p>
+        <p><b>Services.</b> Public booking site, staff dashboard on its own address, admin pricing and schedule, two-step sign-in by email code, email alerts through a Gmail app password, WhatsApp buttons, Cloudflare quick tunnel for the public link. Node, Express and SQLite.</p>
+        <p><b>Still needed.</b> Needs a host that keeps files (the database is a file), a real domain, and email set up so messages don't land in spam.</p></article>
+      <article class="past"><h3>Javanie's Studio (architecture)</h3>
+        <p><b>Goal.</b> A portfolio site that brings in design enquiries for a Jamaican architecture business.</p>
+        <p><b>Services.</b> Static pages: home, projects, services, about, contact, privacy and thank-you. An enquiry form sent through Web3Forms.</p>
+        <p><b>Still needed.</b> Needs its own domain and email, Search Console and a Business Profile so local searches find it, and a place to track enquiries.</p></article>
+    </div></details>
+  <p class="hint svc-note">Prices are from public pages checked in December 2026 and shown in US$, with J$ at your rate of <span data-fill="rate"></span>. Confirm them with each provider before quoting a client.</p>
+  <details class="section glass svc-guide" data-svc="domain">
+    <summary><span class="svc-icon">🌐</span><span class="svc-title"><b>Domain name and DNS</b><span class="hint">The web address (yourbusiness.com). Everything else, like email, search and the padlock, hangs off it.</span></span><span class="svc-prog"><i></i></span></summary>
+    <div class="svc-body">
+      <table class="list svc-opts"><thead><tr><th>Option</th><th>Cost</th><th>Notes</th></tr></thead><tbody>
+        <tr><td><b>Cloudflare Registrar</b></td><td data-usd="8.57" data-per="year (.com)"></td><td>Sold at cost with no markup, from about US$7.85 depending on the ending. Renewal is the same price.</td></tr>
+        <tr><td><b>Other registrars</b></td><td>Varies</td><td>Compare the renewal price, not just the first-year offer.</td></tr>
+      </tbody></table>
+      <h4>Setup checklist</h4>
+      <div class="svc-steps">
+        <label class="check"><input type="checkbox" data-step="domain.0"> Register it in the client's own account, not yours, so they own it.</label>
+        <label class="check"><input type="checkbox" data-step="domain.1"> Turn on auto-renew and two-step login.</label>
+        <label class="check"><input type="checkbox" data-step="domain.2"> Add yourself as a helper with limited access if the registrar allows it.</label>
+        <label class="check"><input type="checkbox" data-step="domain.3"> Point DNS at the host (see Hosting) and add the email records (see Business email).</label>
+      </div>
+      <p class="svc-watch"><b>Watch out.</b> Domains are rented yearly. A lapsed domain can be taken by someone else, so keep the renewal card current.</p>
+      <p class="hint"><a href="https://www.cloudflare.com/products/registrar/" target="_blank" rel="noopener noreferrer">Cloudflare Registrar ↗</a></p>
+    </div>
+  </details>
+  <details class="section glass svc-guide" data-svc="hosting">
+    <summary><span class="svc-icon">☁️</span><span class="svc-title"><b>Website hosting</b><span class="hint">Where the site's files live so visitors can open them. Simple business sites can be hosted free.</span></span><span class="svc-prog"><i></i></span></summary>
+    <div class="svc-body">
+      <table class="list svc-opts"><thead><tr><th>Option</th><th>Cost</th><th>Notes</th></tr></thead><tbody>
+        <tr><td><b>Cloudflare Pages</b></td><td>Free</td><td>Cloudflare's page says unlimited sites, requests and bandwidth. One directory lists 500 builds a month on the free plan.</td></tr>
+        <tr><td><b>GitHub Pages or Netlify</b></td><td>Free tiers</td><td>Good for static sites. Check current limits on their pricing pages.</td></tr>
+        <tr><td><b>Your own server (OptiPlex + tunnel)</b></td><td>Free, but not always on</td><td>Fine for testing. Quick-tunnel addresses change on restart and have no uptime promise.</td></tr>
+      </tbody></table>
+      <h4>Setup checklist</h4>
+      <div class="svc-steps">
+        <label class="check"><input type="checkbox" data-step="hosting.0"> Put the site in a Git repository.</label>
+        <label class="check"><input type="checkbox" data-step="hosting.1"> Connect the repository to the host and publish.</label>
+        <label class="check"><input type="checkbox" data-step="hosting.2"> Add the custom domain. The HTTPS padlock is automatic.</label>
+        <label class="check"><input type="checkbox" data-step="hosting.3"> Test on a phone, and set a 404 page.</label>
+      </div>
+      <p class="svc-watch"><b>Watch out.</b> HTTPS is part of this. Browsers warn visitors away from sites without it.</p>
+      <p class="hint"><a href="https://www.cloudflare.com/products/pages" target="_blank" rel="noopener noreferrer">Cloudflare Pages ↗</a></p>
+    </div>
+  </details>
+  <details class="section glass svc-guide" data-svc="backend">
+    <summary><span class="svc-icon">⚙️</span><span class="svc-title"><b>Backend: bookings, accounts, data</b><span class="hint">Needed only when a site must remember things: bookings, logins, orders. Plain brochure sites don't need one.</span></span><span class="svc-prog"><i></i></span></summary>
+    <div class="svc-body">
+      <table class="list svc-opts"><thead><tr><th>Option</th><th>Cost</th><th>Notes</th></tr></thead><tbody>
+        <tr><td><b>Node + SQLite on a small server (as The Service Place)</b></td><td>Small monthly server cost</td><td>Keeps files between restarts. Check current prices from a few hosts.</td></tr>
+        <tr><td><b>Render free web service</b></td><td>Free</td><td>Sleeps after 15 idle minutes and takes about a minute to wake. Fine to test, poor for customers.</td></tr>
+        <tr><td><b>Supabase free tier</b></td><td>Free</td><td>0.5 GB database, 1 GB files. Free projects pause after a week of no use.</td></tr>
+        <tr><td><b>Fly.io</b></td><td>Paid</td><td>Recent sources say the old free allowance is gone.</td></tr>
+      </tbody></table>
+      <h4>Setup checklist</h4>
+      <div class="svc-steps">
+        <label class="check"><input type="checkbox" data-step="backend.0"> Decide what must be saved (bookings, clients, invoices).</label>
+        <label class="check"><input type="checkbox" data-step="backend.1"> Pick a host that keeps files and doesn't sleep for paying clients.</label>
+        <label class="check"><input type="checkbox" data-step="backend.2"> Add real logins with password hashes and two-step sign-in.</label>
+        <label class="check"><input type="checkbox" data-step="backend.3"> Back up the database on a schedule and test a restore.</label>
+        <label class="check"><input type="checkbox" data-step="backend.4"> Keep secrets in environment settings, never in the site files.</label>
+      </div>
+      <p class="svc-watch"><b>Watch out.</b> This is the step that turns this dashboard from a demo into a real app. See APP_CONVERSION_PLAN.md.</p>
+      <p class="hint"><a href="https://render.com" target="_blank" rel="noopener noreferrer">Render ↗</a> · <a href="https://supabase.com" target="_blank" rel="noopener noreferrer">Supabase ↗</a></p>
+    </div>
+  </details>
+  <details class="section glass svc-guide" data-svc="email">
+    <summary><span class="svc-icon">✉️</span><span class="svc-title"><b>Business email (you@yourbusiness.com)</b><span class="hint">Looks professional and keeps the business separate from a personal Gmail.</span></span><span class="svc-prog"><i></i></span></summary>
+    <div class="svc-body">
+      <table class="list svc-opts"><thead><tr><th>Option</th><th>Cost</th><th>Notes</th></tr></thead><tbody>
+        <tr><td><b>Google Workspace Business Starter</b></td><td data-usd="7" data-per="user / month, 1-year plan"></td><td>About US$8.40 month-to-month. 30 GB per user, plus Drive and Meet.</td></tr>
+        <tr><td><b>Zoho Mail Free</b></td><td>Free</td><td>Up to 5 users on one domain, 5 GB each. No IMAP or POP on the free plan, so phone mail apps are limited.</td></tr>
+        <tr><td><b>Zoho Mail Lite</b></td><td data-usd="1" data-per="user / month, yearly"></td><td>Adds the missing access options.</td></tr>
+      </tbody></table>
+      <h4>Setup checklist</h4>
+      <div class="svc-steps">
+        <label class="check"><input type="checkbox" data-step="email.0"> Create the account in the client's name and own the admin login.</label>
+        <label class="check"><input type="checkbox" data-step="email.1"> Add the MX records at the domain.</label>
+        <label class="check"><input type="checkbox" data-step="email.2"> Add SPF, DKIM and DMARC records so mail doesn't land in spam.</label>
+        <label class="check"><input type="checkbox" data-step="email.3"> Turn on two-step login for every mailbox.</label>
+        <label class="check"><input type="checkbox" data-step="email.4"> Send a test to Gmail and Outlook and check the spam folder.</label>
+      </div>
+      <p class="svc-watch"><b>Watch out.</b> Without SPF and DKIM, even real business email often goes to spam.</p>
+      <p class="hint"><a href="https://workspace.google.com/pricing" target="_blank" rel="noopener noreferrer">Google Workspace pricing ↗</a></p>
+    </div>
+  </details>
+  <details class="section glass svc-guide" data-svc="siteemail">
+    <summary><span class="svc-icon">📨</span><span class="svc-title"><b>Website email: forms and alerts</b><span class="hint">Messages the site sends: an enquiry reaching the owner, a booking confirmation to the customer.</span></span><span class="svc-prog"><i></i></span></summary>
+    <div class="svc-body">
+      <table class="list svc-opts"><thead><tr><th>Option</th><th>Cost</th><th>Notes</th></tr></thead><tbody>
+        <tr><td><b>Web3Forms or Formspree</b></td><td>Free tiers</td><td>Javanie's Studio uses Web3Forms. Formspree lists unlimited forms, but check the monthly submission limit.</td></tr>
+        <tr><td><b>Resend</b></td><td>Free: about 3,000 a month, 100 a day</td><td>One source lists a higher cap, so check the live pricing page.</td></tr>
+        <tr><td><b>Gmail app password (as The Service Place)</b></td><td>Free</td><td>Quick to set up. Gmail has daily sending limits and can flag bulk mail.</td></tr>
+      </tbody></table>
+      <h4>Setup checklist</h4>
+      <div class="svc-steps">
+        <label class="check"><input type="checkbox" data-step="siteemail.0"> Verify the sending domain (SPF and DKIM) with the provider.</label>
+        <label class="check"><input type="checkbox" data-step="siteemail.1"> Send alerts to the owner and a receipt to the customer.</label>
+        <label class="check"><input type="checkbox" data-step="siteemail.2"> Put the key in server settings, never in the web page.</label>
+        <label class="check"><input type="checkbox" data-step="siteemail.3"> Add a WhatsApp link as a backup way to reach the business.</label>
+      </div>
+      <p class="svc-watch"><b>Watch out.</b> Keep the API key out of the website files. Anyone can read those.</p>
+      <p class="hint"><a href="https://resend.com/pricing" target="_blank" rel="noopener noreferrer">Resend pricing ↗</a></p>
+    </div>
+  </details>
+  <details class="section glass svc-guide" data-svc="google">
+    <summary><span class="svc-icon">🔎</span><span class="svc-title"><b>Google accounts and search</b><span class="hint">How people find the business: Google Search and Maps.</span></span><span class="svc-prog"><i></i></span></summary>
+    <div class="svc-body">
+      <table class="list svc-opts"><thead><tr><th>Option</th><th>Cost</th><th>Notes</th></tr></thead><tbody>
+        <tr><td><b>Google Business Profile</b></td><td>Free</td><td>The Maps listing. Add photos, hours, categories, the website and reviews.</td></tr>
+        <tr><td><b>Google Search Console</b></td><td>Free</td><td>Shows search terms, indexing and errors. Verify with a DNS record, then submit the sitemap.</td></tr>
+        <tr><td><b>Google Analytics 4</b></td><td>Free</td><td>Visits, pages and where visitors came from. Data takes 24 to 48 hours to appear.</td></tr>
+        <tr><td><b>Bing Webmaster Tools</b></td><td>Free</td><td>Optional, quick once Search Console is done.</td></tr>
+      </tbody></table>
+      <h4>Setup checklist</h4>
+      <div class="svc-steps">
+        <label class="check"><input type="checkbox" data-step="google.0"> Make or use a Google account owned by the client, with you added as a manager.</label>
+        <label class="check"><input type="checkbox" data-step="google.1"> Create and verify the Business Profile.</label>
+        <label class="check"><input type="checkbox" data-step="google.2"> Verify the site in Search Console and submit sitemap.xml.</label>
+        <label class="check"><input type="checkbox" data-step="google.3"> Add the Analytics 4 tag.</label>
+        <label class="check"><input type="checkbox" data-step="google.4"> On the site: a clear title and description per page, a sitemap.xml, robots.txt and the business address on the page.</label>
+        <label class="check"><input type="checkbox" data-step="google.5"> Ask happy customers for Google reviews.</label>
+      </div>
+      <p class="svc-watch"><b>Watch out.</b> The client should own these accounts. If you hold them, they can't leave without losing their listing and data.</p>
+      <p class="hint"><a href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">Search Console ↗</a> · <a href="https://business.google.com" target="_blank" rel="noopener noreferrer">Business Profile ↗</a></p>
+    </div>
+  </details>
+  <details class="section glass svc-guide" data-svc="payments">
+    <summary><span class="svc-icon">💳</span><span class="svc-title"><b>Taking payments</b><span class="hint">Letting clients pay deposits and invoices online.</span></span><span class="svc-prog"><i></i></span></summary>
+    <div class="svc-body">
+      <table class="list svc-opts"><thead><tr><th>Option</th><th>Cost</th><th>Notes</th></tr></thead><tbody>
+        <tr><td><b>Stripe</b></td><td>Check first</td><td>Stripe lists Jamaica for payouts, but I could not confirm that a Jamaican business can open a normal Stripe payments account. Check the country list in Stripe's sign-up before promising it.</td></tr>
+        <tr><td><b>WiPay (Caribbean cards)</b></td><td>Per-transaction fee</td><td>Advertised with no sign-up or monthly fee in 2021. Withdraws to the business bank account on the profile. Confirm today's rates.</td></tr>
+        <tr><td><b>PayPal</b></td><td>About 2.99% + fixed fee (US rate)</td><td>Available in Jamaica. The Jamaican rate and bank withdrawal options may differ, so check PayPal's Jamaica fees page.</td></tr>
+        <tr><td><b>Lynk</b></td><td>Ask Lynk</td><td>Customers pay from their bank or wallet in the Lynk app.</td></tr>
+        <tr><td><b>Bank transfer</b></td><td>Free</td><td>Simple and reliable. A bank's card gateway, like NCB's, can carry extra yearly card-security (PCI) fees.</td></tr>
+      </tbody></table>
+      <h4>Setup checklist</h4>
+      <div class="svc-steps">
+        <label class="check"><input type="checkbox" data-step="payments.0"> Pick the methods each client's customers actually use.</label>
+        <label class="check"><input type="checkbox" data-step="payments.1"> Test with the provider's test mode first. No real money.</label>
+        <label class="check"><input type="checkbox" data-step="payments.2"> Confirm payments on the server, never just in the browser.</label>
+        <label class="check"><input type="checkbox" data-step="payments.3"> Write the refund policy and keep it matching the Terms page.</label>
+        <label class="check"><input type="checkbox" data-step="payments.4"> Reconcile payments to the bank account each month.</label>
+      </div>
+      <p class="svc-watch"><b>Watch out.</b> Don't build card payments for a client until you've confirmed an account can be opened in Jamaica.</p>
+      <p class="hint"><a href="https://wipaycaribbean.com/jamaica/faq" target="_blank" rel="noopener noreferrer">WiPay Jamaica ↗</a> · <a href="https://www.paypal.com/vc/webapps/mpp/fees" target="_blank" rel="noopener noreferrer">PayPal fees ↗</a></p>
+    </div>
+  </details>
+  <details class="section glass svc-guide" data-svc="banking">
+    <summary><span class="svc-icon">🏦</span><span class="svc-title"><b>Business banking and registration</b><span class="hint">A business account keeps money separate and is usually needed to receive card or PayPal payouts.</span></span><span class="svc-prog"><i></i></span></summary>
+    <div class="svc-body">
+      <table class="list svc-opts"><thead><tr><th>Option</th><th>Cost</th><th>Notes</th></tr></thead><tbody>
+        <tr><td><b>Register a business name (sole trader)</b></td><td>About J$2,500 (Companies Office)</td><td>One source lists this fee. Confirm at the Companies Office.</td></tr>
+        <tr><td><b>Tax Registration Number (TRN)</b></td><td>Free</td><td>From Tax Administration Jamaica. A sole trader often uses their personal TRN.</td></tr>
+        <tr><td><b>Business account (NCB, JN, Scotiabank, JMMB and others)</b></td><td>Varies</td><td>I found no published sole-trader checklist for NCB, JN or Scotiabank. Ask each bank.</td></tr>
+      </tbody></table>
+      <h4>Setup checklist</h4>
+      <div class="svc-steps">
+        <label class="check"><input type="checkbox" data-step="banking.0"> Register the business name and keep the certificate. One bank says it is valid for 3 years.</label>
+        <label class="check"><input type="checkbox" data-step="banking.1"> Gather ID, TRN, proof of address and the registration certificate.</label>
+        <label class="check"><input type="checkbox" data-step="banking.2"> Some banks also want cash-flow projections for a new business.</label>
+        <label class="check"><input type="checkbox" data-step="banking.3"> Ask whether a USD account is worth having for PayPal payouts.</label>
+        <label class="check"><input type="checkbox" data-step="banking.4"> Keep personal and business money apart from day one.</label>
+      </div>
+      <p class="svc-watch"><b>Watch out.</b> Requirements differ by bank and change. Confirm with the bank's business team before the client goes in.</p>
+      <p class="hint"><a href="https://www.orcjamaica.com" target="_blank" rel="noopener noreferrer">Companies Office of Jamaica ↗</a></p>
+    </div>
+  </details>
+  <details class="section glass svc-guide" data-svc="crm">
+    <summary><span class="svc-icon">👥</span><span class="svc-title"><b>Customer tracking</b><span class="hint">Remembering who asked, who is a client, what they bought and when to follow up.</span></span><span class="svc-prog"><i></i></span></summary>
+    <div class="svc-body">
+      <table class="list svc-opts"><thead><tr><th>Option</th><th>Cost</th><th>Notes</th></tr></thead><tbody>
+        <tr><td><b>This dashboard (Projects and Finances)</b></td><td>Included</td><td>Client IDs, quiz estimates, invoices and subscriptions. Local to one browser until there is a backend.</td></tr>
+        <tr><td><b>HubSpot free CRM</b></td><td>Free</td><td>Reviews describe unlimited users and one pipeline, with automation locked behind paid tiers.</td></tr>
+        <tr><td><b>Zoho CRM free</b></td><td>Free</td><td>Capped at 3 users. Record limits differ between reviews.</td></tr>
+      </tbody></table>
+      <h4>Setup checklist</h4>
+      <div class="svc-steps">
+        <label class="check"><input type="checkbox" data-step="crm.0"> Record where each lead came from (quiz, WhatsApp, Google, referral).</label>
+        <label class="check"><input type="checkbox" data-step="crm.1"> Give every lead a next step and a date.</label>
+        <label class="check"><input type="checkbox" data-step="crm.2"> Back up or export contacts monthly.</label>
+        <label class="check"><input type="checkbox" data-step="crm.3"> Say on forms why you collect details, and confirm your duties under Jamaica's data protection law.</label>
+      </div>
+      <p class="svc-watch"><b>Watch out.</b> Free plans change. Check the limits before moving a client's data.</p>
+      <p class="hint"><a href="https://www.hubspot.com" target="_blank" rel="noopener noreferrer">HubSpot ↗</a> · <a href="https://www.zoho.com/crm/" target="_blank" rel="noopener noreferrer">Zoho CRM ↗</a></p>
+    </div>
+  </details>
+  <details class="section glass svc-guide" data-svc="manage">
+    <summary><span class="svc-icon">🛠️</span><span class="svc-title"><b>Managing the site after launch</b><span class="hint">What the monthly hosting and maintenance fee actually covers.</span></span><span class="svc-prog"><i></i></span></summary>
+    <div class="svc-body">
+      <table class="list svc-opts"><thead><tr><th>Option</th><th>Cost</th><th>Notes</th></tr></thead><tbody>
+        <tr><td><b>Uptime monitoring: UptimeRobot</b></td><td data-usd="9" data-per="month, paid plan"></td><td>Free: 50 monitors, 5-minute checks. One report says the free plan is for personal use only, so check the terms before monitoring clients.</td></tr>
+        <tr><td><b>Backups</b></td><td>Free</td><td>Keep the site in Git. For a database, schedule a copy and test restoring it.</td></tr>
+      </tbody></table>
+      <h4>Setup checklist</h4>
+      <div class="svc-steps">
+        <label class="check"><input type="checkbox" data-step="manage.0"> Watch the site and be told if it goes down.</label>
+        <label class="check"><input type="checkbox" data-step="manage.1"> Monthly: check the contact form really reaches the owner.</label>
+        <label class="check"><input type="checkbox" data-step="manage.2"> Monthly: look at Search Console and Analytics and note what changed.</label>
+        <label class="check"><input type="checkbox" data-step="manage.3"> Make content edits the client asks for.</label>
+        <label class="check"><input type="checkbox" data-step="manage.4"> Renew the domain and check that every account has two-step login.</label>
+        <label class="check"><input type="checkbox" data-step="manage.5"> Send a short monthly report.</label>
+      </div>
+      <p class="svc-watch"><b>Watch out.</b> Write down what the monthly fee includes, and what costs extra, on the invoice and in the Terms.</p>
+      <p class="hint"><a href="https://uptimerobot.com" target="_blank" rel="noopener noreferrer">UptimeRobot ↗</a></p>
+    </div>
+  </details>
+</template>
+
+    <!-- ===== PAGE TEXT AND STRUCTURE LIVES HERE; the scripts only fill in values ===== -->
+
+    <!-- Account > Sign-in & security -->
+    <template id="tpl-account">
+      <header class="view-head"><div><h1>Account</h1><p>Who you are, how you sign in, and how to get back in if you forget.</p></div></header>
+
+      <form class="section glass" id="acctProfile">
+        <h2>Profile</h2>
+        <div class="form-grid">
+          <label class="field">Your name<input name="name" autocomplete="name"></label>
+          <label class="field">Email<input name="email" type="email" autocomplete="email"></label>
+          <div class="wide btn-row"><button class="btn" type="submit">Save profile</button></div>
+        </div>
+      </form>
+
+      <section class="section glass" data-show="no-password">
+        <h2>Set a password</h2>
+        <p class="hint">Protect this dashboard on this device. You'll also get a recovery code in case you forget it.</p>
+        <form id="pwSet" class="form-grid">
+          <div class="wide form-grid" data-slot="pwfields"></div>
+          <div class="wide btn-row"><button class="btn" type="submit">Set password</button></div>
+        </form>
+      </section>
+
+      <section class="section glass" data-show="has-password">
+        <h2>Password</h2>
+        <p class="hint">Last changed <span data-fill="changed"></span>.</p>
+        <form id="pwChange" class="form-grid">
+          <label class="field wide">Current password<input name="current" type="password" autocomplete="current-password" required></label>
+          <div class="wide form-grid" data-slot="pwfields"></div>
+          <div class="wide btn-row"><button class="btn" type="submit">Change password</button></div>
+        </form>
+        <label class="check"><input type="checkbox" id="requireOpen"> Ask for the password every time the dashboard opens</label>
+        <div class="btn-row">
+          <button class="btn ghost small" type="button" data-acct="lock">Lock now</button>
+          <button class="btn ghost small" type="button" data-acct="recovery">Make a new recovery code</button>
+        </div>
+      </section>
+
+      <details class="section glass" data-show="has-password">
+        <summary><b>Forgot your password? Reset it</b></summary>
+        <p class="hint">Enter the recovery code you saved when you set your password. Each code works once, and a new one is made after a reset.</p>
+        <form id="pwReset" class="form-grid">
+          <label class="field wide">Recovery code<input name="code" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" required></label>
+          <div class="wide form-grid" data-slot="pwfields"></div>
+          <div class="wide btn-row"><button class="btn" type="submit">Reset password</button></div>
+        </form>
+      </details>
+
+      <section class="section glass">
+        <h2>External logins</h2>
+        <p class="hint"><b>Demo:</b> link the accounts you use to sign in. This saves which account you mean to use. Signing in through them for real needs a server and an app registered with each provider.</p>
+        <div class="login-list" data-slot="logins"></div>
+      </section>
+    </template>
+
+    <!-- The new-password fields, reused by every password form -->
+    <template id="tpl-pwfields">
+      <label class="field">New password<input name="pw1" type="password" autocomplete="new-password" minlength="8" required data-meter></label>
+      <label class="field">Type it again<input name="pw2" type="password" autocomplete="new-password" minlength="8" required></label>
+      <div class="wide">
+        <div class="meter"><i></i><i></i><i></i><i></i></div>
+        <p class="hint meter-note">At least 8 characters. A longer phrase with mixed letters, numbers and symbols is stronger.</p>
+      </div>
+    </template>
+
+    <template id="tpl-login-row">
+      <div class="login-row">
+        <span class="brand-bubble" data-fill="mark"></span>
+        <div><b data-fill="name"></b><span class="hint" data-fill="status"></span></div>
+        <button class="btn small" type="button" data-fill="button"></button>
+      </div>
+    </template>
+
+    <!-- Account > Client access -->
+    <template id="tpl-access">
+      <header class="view-head"><div><h1>Client access</h1><p>Add a PIN so only your clients can open their project portal.</p></div></header>
+      <section class="section glass">
+        <h2>How clients log in</h2>
+        <p class="hint">Clients open the portal page and enter their client ID, the last 4 digits of their phone number and, if you set one, their 6-digit PIN. Send the PIN in a separate message from the link.</p>
+        <p class="svc-watch"><b>Demo limit.</b> These checks run in this browser, so they only keep out people who use the portal normally. Real protection needs a server that checks logins, which is the next step in the app plan.</p>
+        <form id="accessRules" class="form-grid">
+          <label class="field">Wrong tries before locking<input name="maxTries" type="number" min="3" max="10"></label>
+          <label class="field">Locked for (minutes)<input name="lockMinutes" type="number" min="1" max="120"></label>
+          <div class="wide btn-row"><button class="btn" type="submit">Save rules</button></div>
+        </form>
+      </section>
+      <div data-slot="clients"></div>
+      <p class="empty" data-show="no-clients">No clients yet. Add one under Projects.</p>
+    </template>
+
+    <template id="tpl-client-row">
+      <article class="section glass access-row">
+        <div><h3 data-fill="label"></h3><p class="hint" data-fill="meta"></p></div>
+        <span class="chip refundRequested" data-status="locked"></span>
+        <span class="chip paid" data-status="on">PIN required</span>
+        <span class="chip void" data-status="off">No PIN</span>
+        <div class="btn-row">
+          <button class="btn small" type="button" data-acct="pin-new"></button>
+          <button class="btn small ghost" type="button" data-acct="pin-off" data-show="has-pin">Turn off</button>
+          <button class="btn small ghost" type="button" data-acct="pin-unlock" data-show="can-unlock">Unlock</button>
+          <button class="btn small ghost" type="button" data-acct="copy-link">Copy portal link</button>
+        </div>
+      </article>
+    </template>
+
+    <!-- Lock screen -->
+    <template id="tpl-lock">
+      <div class="lock-back">
+        <div class="lock glass" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
+          <div class="brand-bubble big">JD</div>
+          <h2 id="lockTitle">Dashboard locked</h2>
+          <form id="lockForm" class="lock-form">
+            <label class="field">Password<input name="pw" type="password" autocomplete="current-password" required></label>
+            <p class="form-error" role="alert"></p>
+            <button class="btn" type="submit">Unlock</button>
+          </form>
+          <details>
+            <summary class="hint">Forgot your password?</summary>
+            <form id="lockReset" class="lock-form">
+              <label class="field">Recovery code<input name="code" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX-XXXX"></label>
+              <label class="field">New password<input name="pw1" type="password" autocomplete="new-password" minlength="8"></label>
+              <label class="field">Type it again<input name="pw2" type="password" autocomplete="new-password" minlength="8"></label>
+              <p class="form-error" role="alert"></p>
+              <button class="btn ghost" type="submit">Reset and unlock</button>
+            </form>
+          </details>
+        </div>
+      </div>
+    </template>
+
+    <!-- Pop-up questions and messages (js/dashboard.js dialog()) -->
+    <template id="tpl-dialog">
+      <div class="modal-back">
+        <form class="modal glass" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+          <h2 id="modalTitle"></h2>
+          <p class="hint" data-slot="text"></p>
+          <code class="secret" tabindex="0" data-slot="secret"></code>
+          <div data-slot="fields"></div>
+          <div class="btn-row">
+            <button class="btn" type="submit" data-slot="ok"></button>
+            <button class="btn ghost" type="button" data-cancel>Cancel</button>
+          </div>
+        </form>
+      </div>
+    </template>
+    <template id="tpl-field">
+      <label class="field"><span data-fill="label"></span></label>
+    </template>
+
+    <!-- Drop-down shortcuts shown when you hover a menu button -->
+    <template id="tpl-flyouts">
+      <div data-for="home" data-title="Home">
+        <a href="#overview">Overview</a>
+        <a href="#invoice/new">+ New invoice</a>
+      </div>
+      <div data-for="devices" data-title="Devices">
+        <a href="#devices">This device &amp; install</a>
+        <a href="#devices">Backup &amp; restore</a>
+      </div>
+      <div data-for="account" data-title="Account">
+        <a href="#account">Sign-in &amp; security</a>
+        <a href="#access">Client access</a>
+        <a href="#settings">Business settings</a>
+        <a href="terms.html" target="_blank" rel="noopener noreferrer">Terms &amp; conditions ↗</a>
+        <a href="index.html" target="_blank" rel="noopener noreferrer">View website ↗</a>
+      </div>
+      <div data-for="finances" data-title="Finances">
+        <a href="#invoices">Invoices</a>
+        <a href="#subscriptions">Subscriptions</a>
+        <a href="#pricing">Pricing &amp; services</a>
+        <a href="#services">Services guide</a>
+        <a href="#invoice/new">+ New invoice</a>
+      </div>
+      <div data-for="projects" data-title="Projects">
+        <a href="#clients">Clients</a>
+        <a href="#invoice/new">+ New invoice</a>
+      </div>
+    </template>
+
+
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+    <script src="js/https.js"></script>
     <script src="js/store.js"></script>
+    <script src="js/dom.js"></script>
+    <script src="js/account.js"></script>
+    <script src="js/services.js"></script>
     <script src="js/dashboard.js"></script>
+    <script src="js/pwa.js"></script>
   </body>
 </html>
