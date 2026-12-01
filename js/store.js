@@ -72,6 +72,24 @@ const Store = (() => {
     },
   };
 
+  // Your own account: sign-in, password and how clients log in to their projects.
+  // Passwords and PINs are never stored as typed, only as salted hashes (see hashSecret below).
+  const DEFAULT_ACCOUNT = {
+    name: "",
+    email: "",
+    password: null, // { salt, hash } once you set one
+    requireOnOpen: false, // ask for the password every time the dashboard opens
+    recovery: null, // { salt, hash } of the recovery code, shown once when made
+    changedAt: "",
+    logins: {
+      google: { connected: false, email: "" },
+      apple: { connected: false, email: "" },
+      microsoft: { connected: false, email: "" },
+      github: { connected: false, email: "" },
+    },
+    clientSecurity: { maxTries: 5, lockMinutes: 5 },
+  };
+
   // Steps shown in the payment progress view
   const PROGRESS = [
     { key: "created", label: "Created" },
@@ -105,7 +123,7 @@ const Store = (() => {
   };
 
   function blank() {
-    const data = { settings: structuredClone(DEFAULT_SETTINGS), clients: [], invoices: [], subscriptions: [] };
+    const data = { settings: structuredClone(DEFAULT_SETTINGS), account: structuredClone(DEFAULT_ACCOUNT), clients: [], invoices: [], subscriptions: [] };
     applyCatalog(data.settings.catalog);
     return data;
   }
@@ -115,6 +133,7 @@ const Store = (() => {
     if (!saved || typeof saved !== "object" || Array.isArray(base)) return saved ?? base;
     const out = { ...base };
     Object.keys(saved).forEach((k) => {
+      if (k === "__proto__" || k === "constructor" || k === "prototype") return; // blocks prototype pollution
       out[k] = base[k] && typeof base[k] === "object" && !Array.isArray(base[k]) ? merge(base[k], saved[k]) : saved[k];
     });
     return out;
@@ -137,6 +156,7 @@ const Store = (() => {
       data.settings.methods = { ...DEFAULT_SETTINGS.methods, ...data.settings.methods };
       data.settings.catalog = merge(structuredClone(DEFAULT_SETTINGS.catalog), data.settings.catalog);
       applyCatalog(data.settings.catalog);
+      data.account = merge(structuredClone(DEFAULT_ACCOUNT), data.account);
       data.clients = data.clients || [];
       data.invoices = data.invoices || [];
       data.subscriptions = data.subscriptions || [];
@@ -161,6 +181,56 @@ const Store = (() => {
     save(data);
     return result;
   }
+
+  // ===== PASSWORDS AND PINS =====
+  // Stored as PBKDF2-SHA256 hashes with a random salt, so the real value is never saved.
+  // This protects the value, but everything still lives in this browser. A live version
+  // needs a server to check logins (see APP_CONVERSION_PLAN.md).
+  const te = new TextEncoder();
+  const b64e = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+  const b64d = (str) => Uint8Array.from(atob(str), (c) => c.charCodeAt(0));
+  const canHash = () => !!(window.crypto && crypto.subtle);
+
+  async function hashSecret(secret, salt) {
+    const key = await crypto.subtle.importKey("raw", te.encode(secret), "PBKDF2", false, ["deriveBits"]);
+    const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: b64d(salt), iterations: 150000 }, key, 256);
+    return b64e(bits);
+  }
+  async function makeSecret(secret) {
+    const salt = b64e(crypto.getRandomValues(new Uint8Array(16)));
+    return { salt, hash: await hashSecret(secret, salt) };
+  }
+  async function checkSecret(secret, rec) {
+    if (!rec || !canHash()) return false;
+    const h = await hashSecret(String(secret), rec.salt);
+    let diff = h.length ^ rec.hash.length; // compare without stopping early
+    for (let i = 0; i < h.length; i++) diff |= h.charCodeAt(i) ^ (rec.hash.charCodeAt(i) || 0);
+    return diff === 0;
+  }
+  const ID_CHARS_SAFE = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"; // no look-alike letters
+  function randomChars(n) {
+    const bytes = crypto.getRandomValues(new Uint8Array(n));
+    return [...bytes].map((b) => ID_CHARS_SAFE[b % ID_CHARS_SAFE.length]).join("");
+  }
+  function newRecoveryCode() {
+    return [randomChars(4), randomChars(4), randomChars(4), randomChars(4)].join("-");
+  }
+  function newPin() {
+    const bytes = crypto.getRandomValues(new Uint32Array(1));
+    return String(bytes[0] % 1000000).padStart(6, "0");
+  }
+  // 0 to 4: a rough guide shown while typing a new password
+  function passwordStrength(pw) {
+    let n = 0;
+    if (pw.length >= 8) n++;
+    if (pw.length >= 12) n++;
+    if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) n++;
+    if (/\d/.test(pw) && /[^A-Za-z0-9]/.test(pw)) n++;
+    return Math.min(n, 4);
+  }
+
+  // Client project security: a PIN each client needs, on top of their ID and phone digits
+  const clientLocked = (c, now = Date.now()) => !!(c.security && c.security.lockedUntil && c.security.lockedUntil > now);
 
   // ===== IDs =====
   // Client ID: JD- plus 6 characters, no look-alike letters (0/O, 1/I/L)
@@ -582,5 +652,6 @@ const Store = (() => {
     findInvoice, event, totals, progressIndex, money, esc, niceDate, niceTime, availableMethods,
     documentHTML, kindLabel, createSubscription, runSubscriptions, billNow, cycleBill, nextCycleDate,
     isoDay, refundInfo, displayStatus, termsUrl, PROGRESS, METHODS, SCHEDULE, CYCLES, KEY, blank,
+    canHash, makeSecret, checkSecret, newRecoveryCode, newPin, passwordStrength, clientLocked,
   };
 })();

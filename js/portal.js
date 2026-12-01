@@ -56,6 +56,7 @@ function renderLogin(error) {
     "<h1>Client login</h1><p class='hint'>Check your project's progress, make payments and see your payment and refund status.</p>" +
     "<label class='field'>Client ID<input name='clientId' placeholder='JD-XXXXXX' autocomplete='username' autocapitalize='characters'></label>" +
     "<label class='field'>Last 4 digits of your phone number<input name='pin' inputmode='numeric' maxlength='4' autocomplete='off'></label>" +
+    "<label class='field'>Access PIN <span class='hint'>(6 digits, if we gave you one)</span><input name='accessPin' type='password' inputmode='numeric' maxlength='6' autocomplete='one-time-code'></label>" +
     "<p class='form-error' role='alert'>" + esc(error || "") + "</p>" +
     "<button class='btn' type='submit'>Log in</button>" +
     "<p class='hint small'>Your client ID was given when you saved your details at the end of the quiz. " +
@@ -64,17 +65,43 @@ function renderLogin(error) {
   portal.querySelector("[name=clientId]").focus();
 }
 
-portal.addEventListener("submit", (e) => {
+portal.addEventListener("submit", async (e) => {
   e.preventDefault(); // the only form on this page is the login form
   if (e.target.getAttribute("id") !== "loginForm") return;
   const f = e.target;
   const id = f.elements.clientId.value.trim().toUpperCase().replace(/^JD(?!-)/, "JD-");
   const pin = f.elements.pin.value.trim();
-  const c = Store.load().clients.find((x) => x.id === id);
-  const digits = c ? c.phone.replace(/\D/g, "") : "";
-  if (!c || pin.length !== 4 || digits.slice(-4) !== pin) {
-    return renderLogin("That client ID and phone number don't match. Please check and try again.");
+  const access = f.elements.accessPin.value.trim();
+  const bad = "That client ID, phone number or PIN doesn't match. Please check and try again.";
+  const data = Store.load();
+  const c = data.clients.find((x) => x.id === id);
+  const sec = c && c.security && c.security.enabled && c.security.pin ? c.security : null;
+
+  // Too many wrong tries: wait before allowing another go
+  if (c && Store.clientLocked(c)) {
+    const mins = Math.ceil((c.security.lockedUntil - Date.now()) / 60000);
+    return renderLogin("Too many wrong tries. Please wait " + mins + " minute(s), or message us to unlock it.");
   }
+  const digits = c ? c.phone.replace(/\D/g, "") : "";
+  let ok = !!c && pin.length === 4 && digits.slice(-4) === pin;
+  if (ok && sec) ok = /^\d{6}$/.test(access) && (await Store.checkSecret(access, sec.pin));
+
+  if (!ok) {
+    if (sec) {
+      // Count the miss, and lock the account after too many
+      const rules = data.account.clientSecurity;
+      Store.update((d) => {
+        const s = d.clients.find((x) => x.id === c.id).security;
+        s.failures = (s.failures || 0) + 1;
+        if (s.failures >= rules.maxTries) {
+          s.failures = 0;
+          s.lockedUntil = Date.now() + rules.lockMinutes * 60000;
+        }
+      });
+    }
+    return renderLogin(bad);
+  }
+  if (sec && sec.failures) Store.update((d) => (d.clients.find((x) => x.id === c.id).security.failures = 0));
   setSession(c.id);
   render();
 });
