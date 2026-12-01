@@ -1564,15 +1564,16 @@ body.launcher .side-nav a:nth-of-type(3) { animation-delay: 0.15s; }
 body.launcher .side-nav a:nth-of-type(4) { animation-delay: 0.2s; }
 body.launcher .side-nav a:nth-of-type(5) { animation-delay: 0.25s; }
 
-/* The panel itself moves with a little spring when it shrinks to the left */
+/* The panel glides to the left and settles smoothly. It must NOT overshoot: a springy curve
+   pushes it past the screen edge (left < 0) while it moves. */
 .side {
   transition:
-    left 0.8s var(--spring),
-    top 0.8s var(--spring),
-    width 0.8s var(--spring),
-    height 0.8s var(--spring),
-    transform 0.8s var(--spring),
-    padding 0.8s var(--spring);
+    left 0.8s var(--ease),
+    top 0.8s var(--ease),
+    width 0.8s var(--ease),
+    height 0.8s var(--ease),
+    transform 0.8s var(--ease),
+    padding 0.8s var(--ease);
 }
 @media (prefers-reduced-motion: reduce) {
   .nav-glide,
