@@ -161,3 +161,5 @@ body::before { display: none; }
 .how.anim.play li > *, .how.anim.play li::before { animation: howRise 0.5s ease-out both; animation-delay: calc(var(--i) * 0.35s + 0.25s); }
 @keyframes howLine { from { transform: scaleX(0); } }
 @keyframes howRise { from { opacity: 0; transform: translateY(14px); } }
+
+.included { margin: -1.5rem 0 2.5rem; max-width: none; }
