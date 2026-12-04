@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice">
+  <!-- Mountain ridges at first light, in the site's green and gold -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#06261a"/>
+      <stop offset="0.45" stop-color="#0b3d26"/>
+      <stop offset="0.75" stop-color="#3f5a2c"/>
+      <stop offset="1" stop-color="#8a7a30"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#f0cd6a" stop-opacity="0.75"/>
+      <stop offset="0.35" stop-color="#d4a937" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#d4a937" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#sky)"/>
+  <circle cx="1130" cy="500" r="420" fill="url(#glow)"/>
+  <circle cx="1130" cy="500" r="74" fill="#e3bd52"/>
+  <path fill="#4a6b3a" d="M0 560L90 530 170 548 260 490 330 515 430 440 520 500 600 482 700 540 800 520 880 560 960 508 1040 545 1130 520 1230 575 1330 500 1420 530 1500 470 1600 505V1000H0Z"/>
+  <path fill="#2f5733" d="M0 650L110 590 190 620 300 560 410 640 500 615 620 680 730 600 830 655 940 625 1060 690 1180 610 1290 650 1400 585 1500 640 1600 610V1000H0Z"/>
+  <path fill="#1b472c" d="M0 735L120 700 230 748 350 672 470 740 590 722 690 780 820 715 940 770 1050 738 1170 795 1300 705 1430 760 1520 725 1600 745V1000H0Z"/>
+  <path fill="#0e3522" d="M0 830L100 800 220 848 340 805 460 862 600 820 720 870 860 815 990 872 1120 838 1260 880 1380 818 1500 858 1600 835V1000H0Z"/>
+  <path fill="#06261a" d="M0 920L140 890 280 935 430 898 560 945 720 910 880 950 1040 912 1200 948 1350 905 1480 938 1600 915V1000H0Z"/>
+</svg>

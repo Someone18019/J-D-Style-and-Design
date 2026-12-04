@@ -1,13 +1,14 @@
-/* Home page. Plain layout on purpose: left-aligned text, a real screenshot, a real price table. */
+/* Home page. Original dark green, gold and frosted glass; plain left-aligned layout with real content. */
 :root {
   --green: #0b3d26;
-  --green-deep: #072a1a;
+  --green-deep: #06261a;
   --gold: #d4a937;
-  --paper: #faf8f2;
-  --tint: #f0ece0;
-  --ink: #16241c;
-  --soft: #4c5c52;
-  --line: #d9d3c2;
+  --text: #e8f3ec;
+  --soft: rgba(232, 243, 236, 0.74);
+  --glass: rgba(8, 36, 24, 0.55);
+  --glass-light: rgba(255, 255, 255, 0.07);
+  --line: rgba(255, 255, 255, 0.12);
+  --radius: 18px;
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 1rem; }
@@ -96,3 +97,51 @@ details p { margin: 0.6rem 0 0; color: var(--soft); }
   .prices td[data-total]::before { content: "From "; font-weight: 400; font-size: 1rem; }
   .prices small { display: inline; margin-left: 0.4rem; font-size: 0.95rem; }
 }
+
+/* ===== GLASS THEME: same colours and panels as the rest of the site ===== */
+body {
+  font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+  font-size: 1.0625rem;
+  color: var(--text);
+  background:
+    radial-gradient(900px 600px at 12% 8%, rgba(212, 169, 55, 0.12), transparent 60%),
+    radial-gradient(900px 700px at 90% 45%, rgba(61, 220, 132, 0.1), transparent 60%),
+    radial-gradient(800px 600px at 20% 90%, rgba(212, 169, 55, 0.08), transparent 60%),
+    var(--green);
+  background-attachment: fixed;
+}
+a { color: var(--gold); }
+.site-head, .hero, .contact { background: none; color: var(--text); }
+.site-head a { color: var(--text); }
+.site-head .login { color: var(--gold); }
+.site-foot { background: var(--green-deep); color: var(--soft); }
+.block, .tint, .contact { background: none; padding: 1rem 0; }
+.block > .wrap, .contact > .wrap {
+  padding: 2rem;
+  border-radius: var(--radius);
+  background: var(--glass);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+}
+.block > .narrow { max-width: min(1080px, 100% - 2rem); }
+.contact { padding-bottom: 3rem; }
+.prices thead th { border-bottom-color: var(--gold); }
+.btn { color: var(--green-deep); }
+.btn.line, .btn.line.dark { background: var(--glass-light); color: var(--text); border-color: rgba(255, 255, 255, 0.35); }
+.intro { color: var(--text); }
+.under, .shot figcaption { color: var(--soft); }
+.how li { border-top-color: var(--gold); }
+.how li::before { color: var(--gold); }
+@media (max-width: 760px) {
+  .block > .wrap, .contact > .wrap { padding: 1.25rem; }
+  .prices td[data-total] { color: var(--gold); }
+}
+
+/* ===== BACKGROUND: mountain ridges, fixed behind the glass ===== */
+body { background: var(--green-deep); }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: url("../images/ridges.svg") center bottom / cover no-repeat; }
+/* the top of the page sits on the open sky, so keep its text on glass too */
+.hero { padding-bottom: 2rem; }
+.site-head { background: rgba(6, 38, 26, 0.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
