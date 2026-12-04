@@ -474,10 +474,10 @@ async function recordPayment(id) {
       title: "Payment received for " + id,
       text: (note ? note + " " : "") + money(Store.totals(inv).total) + " is due from " + Store.clientLabel(clientOf(data, inv.clientId)) + "." +
         (claim.method ? " Client reports: " + (claim.claimed ? money(claim.claimed) + ", " : "") + "reference " + (claim.reference || "none") + "." : "") +
-        " Look at your bank, Lynk or PayPal first, then type what you see there.",
+        " Look at your bank first, then type what you see there.",
       fields: [
         { name: "method", label: "How was it paid?", type: "select", value: entered.method || claim.method || "bank",
-          options: [["bank", "Bank transfer"], ["lynk", "Lynk"], ["paypal", "PayPal"], ["card", "Card"], ["cash", "Cash"]].map(([value, label]) => ({ value, label })) },
+          options: [["bank", "Bank transfer"], ["cash", "Cash"]].map(([value, label]) => ({ value, label })) },
         { name: "amount", label: "Amount that arrived (J$)", type: "number", value: entered.amount || "" },
         { name: "reference", label: "Reference on your statement (not needed for cash)", value: entered.reference || "" },
         { name: "date", label: "Date it arrived", type: "date", value: entered.date || Store.isoDay(new Date()) },
@@ -1062,8 +1062,6 @@ function renderSettings(data) {
   const f = (label, name, value, type, extra) =>
     "<label class='field" + (extra || "") + "'>" + label + "<input name='" + name + "' type='" + (type || "text") +
     "' value='" + esc(value) + "'></label>";
-  const m = (key, label) =>
-    "<label class='check'><input type='checkbox' name='m_" + key + "'" + (s.methods[key] ? " checked" : "") + "> " + label + "</label>";
 
   main.innerHTML =
     "<header class='view-head'><div><h1>Settings</h1><p>Your business details, invoice look and how clients pay you.</p></div></header>" +
@@ -1087,21 +1085,8 @@ function renderSettings(data) {
     "<label class='field'>Account type<select name='bank_accountType'>" +
     ["Savings", "Chequing"].map((t) => "<option" + (b.accountType === t ? " selected" : "") + ">" + t + "</option>").join("") +
     "</select></label>" + f("Account number", "bank_accountNumber", b.accountNumber, "text", " wide") + "</div></div>" +
-    "<div><h2>Payment options</h2><div class='form-grid'>" +
-    f("PayPal link", "paypal", s.paypal, "text") + f("Lynk handle", "lynk", s.lynk, "text") +
-    "<div class='wide' style='display:grid;gap:0.4rem'>" +
-    m("bank", "Bank transfer") + m("card", "Credit / debit card (Visa, Mastercard)") + m("paypal", "PayPal") + m("lynk", "Lynk") +
-    "<p class='hint'>Bank transfer, PayPal and Lynk only show to clients once their details are filled in.</p></div></div></div>" +
-    "<div><h2>Card and PayPal processing</h2><div class='form-grid'>" +
-    "<label class='field wide'>Mode<select name='processor'>" +
-    "<option value='paypal-sandbox'" + (s.processor === "paypal-sandbox" ? " selected" : "") + ">PayPal sandbox: real checkout, test cards, no real money</option>" +
-    "<option value='simulated'" + (s.processor === "simulated" ? " selected" : "") + ">Simulated: pretend checkout, nothing leaves the page</option>" +
-    "</select></label>" +
-    f("PayPal sandbox client ID", "paypalClientId", s.paypalClientId, "text", " wide") +
-    f("J$ per US$1", "usdRate", s.usdRate, "number") +
-    "<p class='hint wide'>PayPal charges in US dollars, so invoices are converted at this rate. Check the current rate. " +
-    "<b>sb</b> is PayPal's shared test ID; to see test payments in your own sandbox account, create a free app at developer.paypal.com and paste its sandbox client ID here. " +
-    "Going live later needs a PayPal Business account and a small server, so the secret key never sits in the website.</p></div></div>" +
+    "<div><h2>Payment options</h2><label class='check'><input type='checkbox' name='m_bank'" + (s.methods.bank ? " checked" : "") +
+    "> Bank transfer</label><p class='hint'>Clients see it once the account number above is filled in.</p></div>" +
     "<div class='btn-row'><button class='btn' type='submit'>Save settings</button></div></form>" +
     "<div class='preview-col'><span class='hint'>Preview with sample lines</span><div id='settingsPreview'></div></div></div>";
   previewSettings();

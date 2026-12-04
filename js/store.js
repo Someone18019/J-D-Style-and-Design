@@ -480,16 +480,10 @@ const Store = (() => {
     return niceDate(iso) + ", " + d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
   }
 
-  // Which payment methods the client can use (enabled and set up)
+  // Which payment methods the client can use. Bank transfer only for now; the card and
+  // PayPal screens are kept in invoice.js for when a provider is chosen.
   function availableMethods(settings) {
-    const m = settings.methods;
-    const sandbox = settings.processor === "paypal-sandbox" && settings.paypalClientId;
-    const list = [];
-    if (m.bank && settings.bank.accountNumber) list.push("bank");
-    if (m.card) list.push("card");
-    if (m.paypal && (settings.paypal || sandbox)) list.push("paypal");
-    if (m.lynk && settings.lynk) list.push("lynk");
-    return list;
+    return settings.methods.bank && settings.bank.accountNumber ? ["bank"] : [];
   }
 
   // ===== INVOICE / RECEIPT DOCUMENT (same template on the dashboard and client page) =====
