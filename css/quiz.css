@@ -904,3 +904,9 @@ body::before {
   text-underline-offset: 3px;
   cursor: pointer;
 }
+
+/* ===== PLAINER LOOK: solid panels, no blur or glow, smaller corners, same colours as the home page ===== */
+:root { --panel: #0f452c; --glass: #0f452c; --radius: 8px; --text-muted: #b7c6bb; }
+body { font-family: "Source Sans 3", system-ui, sans-serif; font-size: 1.05rem; }
+body::before { display: none; }
+.toolbar, .window, .counter { backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; border-radius: 10px; }

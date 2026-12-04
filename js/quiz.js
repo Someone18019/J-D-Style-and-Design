@@ -1,57 +1,7 @@
-// ===== PAGE FADE IN (matches the fade out on the home page) =====
-const PAGE_FADE_MS = 600;
-document.body.style.opacity = "0";
-document.body.style.transition = "opacity " + PAGE_FADE_MS + "ms ease";
-requestAnimationFrame(() =>
-  requestAnimationFrame(() => {
-    document.body.style.opacity = "1";
-  }),
-);
-
-// Fade out, then go to another page
+// Go to another page (no fade: it only delays people)
 function leaveTo(url) {
-  document.body.style.opacity = "0";
-  setTimeout(() => {
-    window.location.href = url;
-  }, PAGE_FADE_MS);
+  window.location.href = url;
 }
-
-// Coming back with the browser's back button: show the page again
-window.addEventListener("pageshow", () => {
-  document.body.style.opacity = "1";
-});
-
-// ===== WEB TERMS (explained to newer clients) =====
-const TERMS = [
-  {
-    value: "domain",
-    label: "Domain",
-    explain:
-      "Your website's address, like yourname.com. It's what people type in to find you. " +
-      "Domains are rented yearly, so they need to be renewed each year.",
-  },
-  {
-    value: "https",
-    label: "HTTPS and basic security",
-    explain:
-      "The padlock next to your web address. It keeps information sent through your site private " +
-      "and shows visitors your site is safe. Browsers warn people away from sites without it.",
-  },
-  {
-    value: "seo",
-    label: "Basic SEO",
-    explain:
-      "Search engine optimisation. It sets your site up so that when people search Google " +
-      "for things you offer, your site has a better chance of showing up.",
-  },
-  {
-    value: "analytics",
-    label: "Google Analytics",
-    explain:
-      "A free Google tool that shows how many people visit your site, which pages they look at " +
-      "and where they came from, so you can see what's working.",
-  },
-];
 
 // ===== OPTION LISTS =====
 const PLAN_OPTIONS = [
@@ -328,84 +278,9 @@ const RECOMMENDED_OPTIONS = [
 // showIf: optional rule, the question only appears when it returns true
 const QUESTIONS = [
   {
-    id: "knowledge",
-    type: "single",
-    title: "How much do you know about web development?",
-    help: "There are no wrong answers. This just helps me explain things at the right level.",
-    required: true,
-    options: [
-      {
-        value: "none",
-        label: "None",
-        desc: "I'm new to this. Explain things to me.",
-      },
-      {
-        value: "little",
-        label: "Little",
-        desc: "I know some of the basics, like what a domain is.",
-      },
-      {
-        value: "enough",
-        label: "Enough",
-        desc: "I'm comfortable with hosting and websites.",
-      },
-    ],
-  },
-  {
-    id: "explainAll",
-    type: "info",
-    title: "A few terms you'll see",
-    help: "Here's what these mean in plain words. Every website needs them, and they're part of your estimate.",
-    required: false,
-    terms: () => TERMS,
-    showIf: (answers) => answers.knowledge === "none",
-  },
-  {
-    id: "known",
-    type: "multi",
-    title: "Which of these do you already know?",
-    help: "Tick the ones you're familiar with. I'll explain the rest. It's fine to tick none.",
-    required: false,
-    options: TERMS.map((t) => ({
-      value: t.value,
-      label: t.label,
-      desc: "I know what this is.",
-    })),
-    showIf: (answers) => answers.knowledge === "little",
-  },
-  {
-    id: "explainSome",
-    type: "info",
-    title: "Quick explainer",
-    help: "Here's what the ones you didn't tick mean, in plain words.",
-    required: false,
-    terms: (answers) =>
-      TERMS.filter((t) => !(answers.known || []).includes(t.value)),
-    showIf: (answers) =>
-      answers.knowledge === "little" &&
-      TERMS.some((t) => !(answers.known || []).includes(t.value)),
-  },
-  {
-    id: "hasDomain",
-    type: "single",
-    title: "Do you already have your own domain?",
-    help: "A domain is your web address, like yourname.com.",
-    required: true,
-    options: [
-      {
-        value: "yes",
-        label: "Yes",
-        desc: "I already own a domain I want to use.",
-      },
-      { value: "no", label: "No", desc: "I'll need one set up." },
-    ],
-    showIf: (answers) =>
-      answers.knowledge === "little" || answers.knowledge === "enough",
-  },
-  {
     id: "siteType",
     type: "single",
-    title: "What kind of website do you need?",
+    title: "What do you need a website for?",
     help: "Pick the one closest to what you have in mind.",
     required: true,
     options: SITE_TYPE_OPTIONS,
@@ -487,6 +362,17 @@ const QUESTIONS = [
       (answers.purpose || []).some((p) => ENQUIRY_PURPOSES.includes(p)),
   },
   {
+    id: "hasDomain",
+    type: "single",
+    title: "Do you already have a web address?",
+    help: "Also called a domain, like yourbusiness.com. An Instagram or Facebook page doesn't count.",
+    required: true,
+    options: [
+      { value: "yes", label: "Yes", desc: "I already own one and want to use it." },
+      { value: "no", label: "No, or not sure", desc: "Include one. I can check with you later." },
+    ],
+  },
+  {
     id: "logo",
     type: "single",
     title: "Do you have a logo?",
@@ -514,8 +400,8 @@ const QUESTIONS = [
   {
     id: "recommended",
     type: "multi",
-    title: "Recommended services",
-    help: "These are optional, but they help your site get found and grow. Pick any that suit you, or none.",
+    title: "Any extras?",
+    help: "All optional. Skip this if you're not sure; you can add them later.",
     required: false,
     options: (answers) =>
       RECOMMENDED_OPTIONS.filter((o) => addonOn(o.value) && (!o.onlyIf || o.onlyIf(answers))),
@@ -1242,7 +1128,6 @@ function domainStatus() {
   const a = state.answers;
   if (a.hasDomain === "yes") return "owned";
   if (a.hasDomain === "no") return "needed";
-  if (a.knowledge === "none" && a.explainAll === true) return "needed";
   return null;
 }
 
@@ -1277,7 +1162,7 @@ function buildItems() {
   }
 
   // HTTPS and basic SEO: always there
-  MANDATORY.forEach((m) => list.push({ ...m, tag: "Mandatory" }));
+  if (type) MANDATORY.forEach((m) => list.push({ ...m, tag: "Needed" }));
 
   // Domain: only once it's settled
   const domain = domainStatus();
@@ -1304,7 +1189,7 @@ function buildItems() {
         name: "Domain (1 year)",
         amount: DOMAIN_PRICE,
         billing: "once",
-        tag: "Mandatory",
+        tag: "Needed",
       });
     }
   }
@@ -1699,7 +1584,7 @@ function clientBoxHTML() {
       goldLine() +
       '<section class="client-box done">' +
       '<p class="client-id">Details saved · your client ID <b>' + Store.esc(c.id) + "</b></p>" +
-      '<p class="help">Your request reaches us once you send it on WhatsApp or by email.</p>' +
+      '<p class="help">Your request only reaches me once you send it on WhatsApp or by email.</p>' +
       '<a class="nav-btn primary send-main" target="_blank" rel="noopener" data-send="whatsapp" href="#">Send on WhatsApp</a>' +
       '<div class="send-more"><a data-send="email" href="#">Send by email instead</a>' +
       '<button type="button" id="showSent">View my details</button></div>' +
@@ -1710,7 +1595,7 @@ function clientBoxHTML() {
     goldLine() +
     '<section class="client-box">' +
     "<h2>Send your request</h2>" +
-    '<p class="help">Enter your details to get a client ID, then send your request to us on WhatsApp or by email ' +
+    '<p class="help">Leave your details, then send me the request on WhatsApp or by email ' +
     "with your estimate filled in.</p>" +
     '<form id="clientForm" novalidate>' +
     '<label>Your name<input name="name" autocomplete="name" /></label>' +
@@ -1720,7 +1605,7 @@ function clientBoxHTML() {
     '<label class="agree"><input type="checkbox" name="agree" /> I have read and agree to the ' +
     '<a href="terms.html" target="_blank" rel="noopener">Terms and Conditions</a></label>' +
     '<p class="form-error" id="clientError" role="alert"></p>' +
-    '<button type="submit" class="nav-btn primary">Save details and get my client ID</button>' +
+    '<button type="submit" class="nav-btn primary">Save and continue</button>' +
     "</form></section>"
   );
 }
@@ -1745,7 +1630,7 @@ stage.addEventListener("submit", (e) => {
     return f.elements.name.focus();
   }
   if (val("phone").replace(/\D/g, "").length < 7) {
-    error.textContent = "Please enter a phone number we can reach you on.";
+    error.textContent = "Please enter a phone number I can reach you on.";
     return f.elements.phone.focus();
   }
   if (val("email") && !f.elements.email.checkValidity()) {
@@ -1824,7 +1709,7 @@ function showRequestSent(c) {
     '<div class="sent-box" role="dialog" aria-modal="true" aria-labelledby="sentTitle">' +
     '<svg class="sent-tick" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-15"/></svg>' +
     '<h2 id="sentTitle">Your details are saved</h2>' +
-    "<p>Thanks, " + esc(c.name || c.business) + ". <b>One more step:</b> send your request to us so we can " +
+    "<p>Thanks, " + esc(c.name || c.business) + ". <b>One more step:</b> send me your request so we can " +
     "go over your site and confirm the price. Your client ID and estimate are filled in for you.</p>" +
     '<div class="sent-id"><span>Your client ID</span><b>' + esc(c.id) + "</b>" +
     '<button type="button" class="copy-id" data-copy="' + esc(c.id) + '">Copy</button></div>' +

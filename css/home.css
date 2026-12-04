@@ -1,0 +1,98 @@
+/* Home page. Plain layout on purpose: left-aligned text, a real screenshot, a real price table. */
+:root {
+  --green: #0b3d26;
+  --green-deep: #072a1a;
+  --gold: #d4a937;
+  --paper: #faf8f2;
+  --tint: #f0ece0;
+  --ink: #16241c;
+  --soft: #4c5c52;
+  --line: #d9d3c2;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 1rem; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1.125rem/1.55 "Source Sans 3", system-ui, sans-serif; }
+img { max-width: 100%; height: auto; display: block; }
+h1, h2, h3 { font-family: "Sora", system-ui, sans-serif; line-height: 1.2; margin: 0 0 0.6rem; text-wrap: balance; }
+h1 { font-size: clamp(2rem, 5vw, 3.2rem); }
+h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
+h3 { font-size: 1.1rem; }
+p { margin: 0 0 1rem; max-width: 62ch; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.wrap { width: min(1080px, 100% - 2rem); margin-inline: auto; }
+.narrow { max-width: min(760px, 100% - 2rem); }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 1rem; top: 1rem; background: var(--gold); padding: 0.5rem 1rem; z-index: 5; }
+
+.site-head, .hero, .contact, .site-foot { background: var(--green); color: #f4f1e8; }
+.head-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; padding: 1rem 0; border-bottom: 1px solid rgba(255, 255, 255, 0.18); }
+.logo { font: 700 1.1rem "Sora", sans-serif; text-decoration: none; margin-right: auto; }
+.logo span { color: var(--gold); }
+.site-head nav { display: flex; gap: 1.25rem; }
+.site-head nav a, .login { text-decoration: none; padding: 0.35rem 0; }
+.site-head nav a:hover, .login:hover { text-decoration: underline; text-underline-offset: 4px; }
+.login { color: var(--gold); font-weight: 600; }
+
+.hero { padding-bottom: 3.5rem; }
+.hero-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 3rem; align-items: center; padding-top: 3.5rem; }
+.intro { font-size: 1.25rem; color: #d9e2da; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1.5rem 0 0.75rem; }
+.btn { display: inline-block; background: var(--gold); color: var(--green-deep); border: 2px solid var(--gold); border-radius: 6px; padding: 0.7rem 1.25rem; font-weight: 700; text-decoration: none; }
+.btn:hover { filter: brightness(1.08); }
+.btn.line { background: transparent; color: inherit; border-color: currentColor; }
+.btn.line.dark { color: var(--green); }
+.under { font-size: 1rem; color: #b7c6bb; }
+.shot { margin: 0; }
+.shot img { border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.25); }
+.shot figcaption { font-size: 0.95rem; color: #b7c6bb; margin-top: 0.5rem; }
+
+.block { padding: 4rem 0; }
+.tint { background: var(--tint); }
+.sub { color: var(--soft); }
+.prices { width: 100%; border-collapse: collapse; margin: 1.5rem 0 3rem; }
+.prices th, .prices td { text-align: left; vertical-align: top; padding: 1rem 0.75rem; border-bottom: 1px solid var(--line); }
+.prices thead th { font-size: 0.95rem; color: var(--soft); border-bottom: 2px solid var(--green); }
+.prices tbody th { font: 600 1.05rem "Sora", sans-serif; width: 13rem; }
+.prices td[data-total] { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; text-align: right; }
+.prices thead th:last-child { text-align: right; }
+.prices small { display: block; font-weight: 400; color: var(--soft); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; }
+.extras { margin: 0; }
+.extras div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; border-bottom: 1px dotted var(--line); }
+.extras dd { margin: 0; font-weight: 600; white-space: nowrap; }
+.pay { padding-left: 1.2rem; }
+.pay li { margin-bottom: 0.4rem; }
+
+.how { list-style: none; counter-reset: step; margin: 2rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.75rem; }
+.how li { counter-increment: step; border-top: 3px solid var(--green); padding-top: 0.75rem; }
+.how li::before { content: counter(step); font: 700 1.6rem "Sora", sans-serif; color: #8a6a10; }
+.how p { font-size: 1rem; color: var(--soft); }
+
+.work { display: grid; grid-template-columns: 1.3fr 1fr; gap: 2.5rem; align-items: center; }
+.work img { border-radius: 8px; border: 1px solid var(--line); }
+.note { font-size: 1rem; color: var(--soft); }
+
+details { border-bottom: 1px solid var(--line); padding: 0.9rem 0; }
+summary { cursor: pointer; font-weight: 600; }
+details p { margin: 0.6rem 0 0; color: var(--soft); }
+
+.contact { padding: 4rem 0; }
+.site-foot { background: var(--green-deep); font-size: 0.95rem; }
+.site-foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; padding: 1.5rem 0; }
+
+@media (max-width: 760px) {
+  .hero-grid, .two, .work { grid-template-columns: 1fr; gap: 2rem; }
+  .hero-grid { padding-top: 2rem; }
+  .site-head nav { order: 3; width: 100%; justify-content: space-between; font-size: 1rem; }
+  /* the price table stacks into blocks */
+  .prices thead { display: none; }
+  .prices, .prices tbody, .prices tr, .prices th, .prices td { display: block; width: auto; }
+  .prices tr { border-bottom: 1px solid var(--line); padding: 1rem 0; }
+  .prices th, .prices td { border: 0; padding: 0.15rem 0; }
+  .prices tbody th { width: auto; }
+  .prices td[data-total] { text-align: left; font-size: 1.35rem; color: var(--green); }
+  .prices td[data-total]::before { content: "From "; font-weight: 400; font-size: 1rem; }
+  .prices small { display: inline; margin-left: 0.4rem; font-size: 0.95rem; }
+}
