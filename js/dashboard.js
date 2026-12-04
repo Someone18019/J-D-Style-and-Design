@@ -461,6 +461,56 @@ function renderLines(inv, locked) {
     .join("");
 }
 
+// The only way the owner marks an invoice paid: the full amount, checked, with a reference
+async function recordPayment(id) {
+  let note = "";
+  let entered = {};
+  for (;;) {
+    const data = Store.load();
+    const inv = Store.findInvoice(data, id);
+    if (!inv || !["sent", "viewed", "processing"].includes(inv.status)) return toast("That invoice isn\u2019t waiting for a payment");
+    const claim = inv.status === "processing" && inv.payment ? inv.payment : {};
+    const v = await dialog({
+      title: "Payment received for " + id,
+      text: (note ? note + " " : "") + money(Store.totals(inv).total) + " is due from " + Store.clientLabel(clientOf(data, inv.clientId)) + "." +
+        (claim.method ? " Client reports: " + (claim.claimed ? money(claim.claimed) + ", " : "") + "reference " + (claim.reference || "none") + "." : "") +
+        " Look at your bank, Lynk or PayPal first, then type what you see there.",
+      fields: [
+        { name: "method", label: "How was it paid?", type: "select", value: entered.method || claim.method || "bank",
+          options: [["bank", "Bank transfer"], ["lynk", "Lynk"], ["paypal", "PayPal"], ["card", "Card"], ["cash", "Cash"]].map(([value, label]) => ({ value, label })) },
+        { name: "amount", label: "Amount that arrived (J$)", type: "number", value: entered.amount || "" },
+        { name: "reference", label: "Reference on your statement (not needed for cash)", value: entered.reference || "" },
+        { name: "date", label: "Date it arrived", type: "date", value: entered.date || Store.isoDay(new Date()) },
+      ],
+      ok: "Issue receipt",
+    });
+    if (!v) return;
+    entered = v;
+    note = Store.paymentProblem(Store.findInvoice(Store.load(), id), v);
+    if (note) { toast(note); continue; } // ask again, keeping what was typed
+    Store.update((d) => {
+      const i = Store.findInvoice(d, id);
+      const today = Store.isoDay(new Date());
+      i.status = "paid";
+      i.payment = { method: v.method, reference: v.reference, amount: Math.round(Store.totals(i).total),
+        paidAt: v.date && v.date !== today ? new Date(v.date + "T12:00:00").toISOString() : new Date().toISOString() };
+      Store.event(i, "paid", "Payment of " + money(i.payment.amount) + " verified by you (" + v.method + ") \u00b7 receipt issued");
+    });
+    toast(id + " paid \u00b7 receipt issued");
+    return route();
+  }
+}
+
+// Once paid: send the client their receipt
+function receiptShare(inv, client, t) {
+  if (inv.status !== "paid") return "";
+  const href = client && waLink(client.phone, "Hi " + (client.name || client.business) + ", your payment for " + inv.id +
+    " (" + money(t.total) + ") was received. Thank you. Your receipt: " + clientLink(inv));
+  return "<div class='share'><b>Receipt issued</b><div class='btn-row'>" +
+    (href ? "<a class='btn small' target='_blank' rel='noopener' href='" + esc(href) + "'>Send receipt on WhatsApp</a>" : "") +
+    "<a class='btn ghost small' target='_blank' rel='noopener' href='" + esc(clientLink(inv)) + "'>Open receipt</a></div></div>";
+}
+
 // Redraw the parts that change: status, actions and preview (the form keeps focus)
 function refreshEditor() {
   const data = Store.load();
@@ -474,7 +524,8 @@ function refreshEditor() {
   let extra = "";
   if (inv.status === "processing" && inv.payment) {
     extra =
-      "<p>Client says they paid by <b>" + esc(Store.METHODS[inv.payment.method]) + "</b>" +
+      "<p>Client says they sent <b>" + (inv.payment.claimed ? money(inv.payment.claimed) : "a payment") + "</b>" +
+      (inv.payment.sentOn ? " on " + esc(niceDate(inv.payment.sentOn)) : "") + " by <b>" + esc(Store.METHODS[inv.payment.method]) + "</b>" +
       (inv.payment.reference ? ", reference <b>" + esc(inv.payment.reference) + "</b>" : "") +
       ". Check your account, then confirm.</p>";
   }
@@ -482,10 +533,9 @@ function refreshEditor() {
     ? "<div class='share'><b>Client link</b><input readonly value='" + esc(clientLink(inv)) + "'>" +
       "<div class='btn-row'><button class='btn small' data-action='copyLink'>Copy link</button>" +
       "<a class='btn ghost small' target='_blank' rel='noopener' href='" + esc(clientLink(inv)) + "'>Open as client</a>" +
-      (client && client.phone
-        ? "<a class='btn ghost small' target='_blank' rel='noopener' href='https://wa.me/" +
-          esc(client.phone.replace(/\D/g, "")) + "?text=" +
-          encodeURIComponent("Hi " + (client.name || client.business) + ", here is your invoice " + inv.id + " for " + money(t.total) + ": " + clientLink(inv)) +
+      (client && waLink(client.phone, "x")
+        ? "<a class='btn ghost small' target='_blank' rel='noopener' href='" +
+          esc(waLink(client.phone, "Hi " + (client.name || client.business) + ", here is your invoice " + inv.id + " for " + money(t.total) + ": " + clientLink(inv))) +
           "'>Send on WhatsApp</a>"
         : "") +
       "</div><p class='hint'>In this demo the link only works in this browser.</p></div>"
@@ -511,7 +561,7 @@ function refreshEditor() {
   document.getElementById("edStatus").innerHTML =
     "<div class='view-head'><div>" + chip(inv) + " <b>" + money(t.total) + "</b> · " +
     esc(Store.clientLabel(client)) + (Store.kindLabel(inv) ? " · " + esc(Store.kindLabel(inv)) : "") + "</div><span class='hint'>" + esc(e.text) + " · " + esc(niceTime(e.at)) + "</span></div>" +
-    progressHTML(inv) + extra + refundPanel(inv, data.settings) + share + schedulePanel +
+    progressHTML(inv) + extra + receiptShare(inv, client, t) + refundPanel(inv, data.settings) + share + schedulePanel +
     "<p class='fine'>Client ID: " + esc(inv.clientId) + " · Invoice " + esc(inv.id) + "</p>";
 
   // Actions for the current status
@@ -519,6 +569,7 @@ function refreshEditor() {
   if (inv.status === "draft") a.push("<button class='btn' data-action='send'>Send invoice</button>");
   if (inv.status === "processing") a.push("<button class='btn ok' data-action='confirm' data-id='" + esc(inv.id) + "'>Confirm payment received</button>");
   if (["sent", "viewed", "processing"].includes(inv.status)) a.push("<button class='btn ghost' data-action='manualPaid'>Record payment</button>");
+  if (inv.status === "processing") a.push("<button class='btn ghost' data-action='notReceived' data-id='" + esc(inv.id) + "'>Not received</button>");
   a.push("<button class='btn ghost' data-action='print'>Print / PDF</button>");
   if (inv.refundRequest && !inv.refundRequest.closed) {
     a.push("<button class='btn' data-action='refund'>Approve refund</button>");
@@ -1175,15 +1226,25 @@ main.addEventListener("click", async (e) => {
   if (action === "removeSvc") return btn.closest(".svc-row").remove();
   if (action === "invoiceFor") return createFor(btn.dataset.id, true, "project");
 
-  if (action === "confirm") {
+  if (action === "confirm") return recordPayment(id);
+
+  if (action === "notReceived") {
+    const v = await dialog({
+      title: "Payment not received for " + id + "?",
+      text: "The invoice goes back to unpaid so the client can pay again. No receipt is issued.",
+      fields: [{ name: "why", label: "Note for the activity log", type: "textarea", value: "Money not found in the account" }],
+      ok: "Mark as not received",
+      danger: true,
+    });
+    if (!v) return;
     Store.update((data) => {
       const inv = Store.findInvoice(data, id);
       if (!inv || inv.status !== "processing") return;
-      inv.status = "paid";
-      inv.payment.paidAt = new Date().toISOString();
-      Store.event(inv, "paid", "Payment confirmed · receipt issued");
+      inv.status = "viewed";
+      inv.payment = null;
+      Store.event(inv, "notReceived", "Payment not received" + (v.why ? " \u00b7 " + v.why : ""));
     });
-    toast(id + " marked paid");
+    toast(id + " is unpaid again");
     return route();
   }
 
@@ -1250,6 +1311,10 @@ main.addEventListener("click", async (e) => {
   }
 
   if (action === "send") {
+    const before = Store.load();
+    const draft = Store.findInvoice(before, editingId);
+    if (!draft.clientId || Store.totals(draft).total <= 0) return toast("Add a client and at least one priced line first");
+    if (!(await askConfirm("Send " + editingId + "?", money(Store.totals(draft).total) + " to " + Store.clientLabel(clientOf(before, draft.clientId)) + ", due " + niceDate(draft.dueDate) + ".", "Send invoice"))) return;
     const ok = Store.update((data) => {
       const inv = Store.findInvoice(data, editingId);
       if (!inv.clientId || Store.totals(inv).total <= 0) return false;
@@ -1262,30 +1327,7 @@ main.addEventListener("click", async (e) => {
     return route();
   }
 
-  if (action === "manualPaid") {
-    const v = await dialog({
-      title: "Record a payment for " + editingId,
-      text: "For payments made outside the invoice page, such as cash.",
-      fields: [
-        {
-          name: "method", label: "How was it paid?", type: "select", value: "cash",
-          options: [["cash", "Cash"], ["bank", "Bank transfer"], ["card", "Card"], ["paypal", "PayPal"], ["lynk", "Lynk"]].map(([value, label]) => ({ value, label })),
-        },
-        { name: "reference", label: "Reference (optional)" },
-      ],
-      ok: "Mark as paid",
-    });
-    if (!v) return;
-    const { method, reference } = v;
-    Store.update((data) => {
-      const inv = Store.findInvoice(data, editingId);
-      inv.status = "paid";
-      inv.payment = { method: method.trim().toLowerCase(), reference, paidAt: new Date().toISOString() };
-      Store.event(inv, "paid", "Payment recorded by you (" + method + ") · receipt issued");
-    });
-    toast("Payment recorded");
-    return route();
-  }
+  if (action === "manualPaid") return recordPayment(editingId);
 
   if (action === "void") {
     if (!(await askConfirm("Void " + editingId + "?", "The client can no longer pay it.", "Void invoice", true))) return;

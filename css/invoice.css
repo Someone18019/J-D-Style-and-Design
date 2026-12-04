@@ -284,3 +284,9 @@
   background: #fdf3f3;
   border-left: 4px solid #d64545;
 }
+
+/* ===== PRINTING: keep rows and totals together, keep the stamp and accent colours ===== */
+@media print {
+  .doc, .doc * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .doc tr, .doc-totals, .doc-paid, .doc-pay, .doc-refund { break-inside: avoid; }
+}

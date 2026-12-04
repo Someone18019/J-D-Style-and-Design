@@ -10,6 +10,10 @@ const page = document.getElementById("page");
 const invoiceId = new URLSearchParams(location.search).get("id");
 let chosen = null; // payment method being shown
 let busy = false; // a simulated payment is running
+let confirming = false; // asked "are you sure you sent it?"
+// The pretend card / PayPal payment only exists for trying things out on your own computer.
+// Anywhere else it must never mark an invoice paid, because no money moves.
+const TRY_OUT = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
 let agreed = false; // ticked "I agree to the Terms and Conditions"
 
 function toast(text) {
@@ -169,6 +173,24 @@ function methodButton(m) {
   );
 }
 
+function offline() {
+  return "<div class='method-panel'><p>Card and PayPal payments aren't switched on yet. Please pay another way, or message us.</p></div>";
+}
+
+// Bank and Lynk: the details we need to find the money, then one more "are you sure"
+function proofFields(label, total) {
+  return "<label class='field'>" + label + " (required)<input id='payRef' minlength='4' maxlength='60' autocomplete='off'></label>" +
+    "<label class='field'>Amount you sent (J$)<input id='payAmount' inputmode='numeric' autocomplete='off' placeholder='" + Math.round(total) + "'></label>" +
+    "<label class='field'>Date you sent it<input id='payDate' type='date' max='" + Store.isoDay(new Date()) + "' value='" + Store.isoDay(new Date()) + "'></label>" +
+    "<p class='form-error' id='payError' role='alert'></p>";
+}
+function sentButton(method, t, label) {
+  if (confirming !== method) return "<button class='btn' data-submit='" + method + "'>" + label + "</button>";
+  return "<p role='alert'><b>Has " + money(t.total) + " already left your account?</b> Your receipt comes after the money is checked.</p>" +
+    "<div class='btn-row'><button class='btn' data-submit='" + method + "'>Yes, it's sent</button>" +
+    "<button class='btn ghost' type='button' data-not-yet>Not yet</button></div>";
+}
+
 function methodPanel(m, inv, s, t) {
   if (m === "bank") {
     const b = s.bank;
@@ -179,8 +201,8 @@ function methodPanel(m, inv, s, t) {
       "<dt>Account</dt><dd>" + esc(b.accountType) + " · " + esc(b.accountNumber) + "</dd>" +
       "<dt>Amount</dt><dd>" + money(t.total) + "</dd>" +
       "<dt>Reference</dt><dd>" + esc(inv.id) + "</dd></dl>" +
-      "<label class='field'>Your transfer reference (optional)<input id='payRef' placeholder='From your bank receipt'></label>" +
-      "<button class='btn' data-submit='bank'>I've sent the transfer</button></div>"
+      proofFields("Reference from your bank receipt", t.total) +
+      sentButton("bank", t, "I've sent the transfer") + "</div>"
     );
   }
   if (m === "lynk") {
@@ -188,12 +210,13 @@ function methodPanel(m, inv, s, t) {
       "<div class='method-panel'><dl>" +
       "<dt>Send to</dt><dd>" + esc(s.lynk) + "</dd><dt>Amount</dt><dd>" + money(t.total) + "</dd>" +
       "<dt>Note</dt><dd>" + esc(inv.id) + "</dd></dl>" +
-      "<label class='field'>Lynk transaction ID (optional)<input id='payRef'></label>" +
-      "<button class='btn' data-submit='lynk'>I've sent it on Lynk</button></div>"
+      proofFields("Lynk transaction ID", t.total) +
+      sentButton("lynk", t, "I've sent it on Lynk") + "</div>"
     );
   }
   if (m === "paypal") {
     if (sandboxOn(s)) return sandboxPanel("paypal", t, s);
+    if (!TRY_OUT) return offline();
     return (
       "<div class='method-panel'><p>You'll pay " + money(t.total) + " to <b>" + esc(s.paypal) + "</b>.</p>" +
       "<p class='demo-note'>Demo: no PayPal window opens and no money moves.</p>" +
@@ -201,6 +224,7 @@ function methodPanel(m, inv, s, t) {
     );
   }
   if (sandboxOn(s)) return sandboxPanel("card", t, s);
+  if (!TRY_OUT) return offline();
   return (
     "<div class='method-panel'><p>Pay " + money(t.total) + " by Visa or Mastercard, credit or debit.</p>" +
     "<p class='demo-note'>Demo: no card details are collected. A real site sends you to the payment provider's secure checkout.</p>" +
@@ -289,6 +313,13 @@ async function mountPayPal(method) {
     onApprove: (d, actions) =>
       actions.order.capture().then((order) => {
         const capture = order.purchase_units[0].payments.captures[0];
+        const complete = capture && capture.status === "COMPLETED" && capture.amount.currency_code === "USD" && capture.amount.value === usdFor(t, s);
+        if (!complete) {
+          record((i) => Store.event(i, "failed", label + " payment not completed \u00b7 " + ((capture && capture.status) || "no result") + " \u00b7 no receipt issued"));
+          busy = false;
+          toast("The payment isn't complete, so no receipt was issued. Please contact us.");
+          return render();
+        }
         record((i) => {
           i.status = "paid";
           i.payment = {
@@ -340,6 +371,11 @@ page.addEventListener("click", (e) => {
     return render();
   }
 
+  if (e.target.closest("[data-not-yet]")) {
+    confirming = false;
+    return render();
+  }
+
   const pick = e.target.closest("[data-method]");
   if (pick && !agreed) {
     toast("Please agree to the Terms and Conditions first");
@@ -349,6 +385,7 @@ page.addEventListener("click", (e) => {
   }
   if (pick) {
     chosen = pick.dataset.method;
+    confirming = false;
     record((inv) => Store.event(inv, "method", "Client chose " + Store.METHODS[chosen]));
     return render();
   }
@@ -359,11 +396,33 @@ page.addEventListener("click", (e) => {
   const refInput = document.getElementById("payRef");
   const reference = refInput ? refInput.value.trim() : "";
 
-  // Bank and Lynk: the client says they've paid, you confirm on the dashboard
+  // Never act on an invoice that is no longer waiting for payment (for example, an old tab)
+  const now = Store.findInvoice(Store.load(), invoiceId);
+  if (!now || !["sent", "viewed"].includes(now.status)) return render();
+
+  // Bank and Lynk: the client sends the details, the owner checks the money before any receipt
   if (method === "bank" || method === "lynk") {
+    const due = Math.round(Store.totals(now).total);
+    const amountText = document.getElementById("payAmount").value;
+    const claimed = Math.round(Number(amountText.replace(/[^0-9.]/g, "")));
+    const sentOn = document.getElementById("payDate").value;
+    const problem =
+      reference.length < 4 ? "Enter the reference from your payment (at least 4 characters)." :
+      claimed !== due ? "The amount must be the full " + money(due) + ". If you sent a different amount, message us." :
+      !sentOn || sentOn > Store.isoDay(new Date()) ? "Enter the date you sent it." : "";
+    if (problem) return (document.getElementById("payError").textContent = problem);
+    if (confirming !== method) {
+      confirming = method;
+      render();
+      document.getElementById("payRef").value = reference;
+      document.getElementById("payAmount").value = amountText;
+      document.getElementById("payDate").value = sentOn;
+      return;
+    }
+    confirming = false;
     record((inv) => {
       inv.status = "processing";
-      inv.payment = { method, reference };
+      inv.payment = { method, reference, claimed, sentOn };
       Store.event(
         inv,
         "submitted",
@@ -373,6 +432,8 @@ page.addEventListener("click", (e) => {
     toast("Thanks! We'll confirm your payment soon.");
     return render();
   }
+
+  if (!TRY_OUT) return;
 
   // Card and PayPal: simulate the provider approving the payment
   busy = true;

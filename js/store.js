@@ -543,7 +543,7 @@ const Store = (() => {
 
     const bank = settings.bank;
     const bankBlock =
-      !receipt && settings.methods.bank && bank.accountNumber
+      !receipt && inv.status !== "void" && inv.status !== "paid" && settings.methods.bank && bank.accountNumber
         ? "<div class='doc-pay'><h4>Bank deposit details</h4><p>" +
           esc(bank.bankName) + (bank.branch ? ", " + esc(bank.branch) : "") + "<br>" +
           esc(bank.accountName) + "<br>" + esc(bank.accountType) + " account: " +
@@ -592,12 +592,31 @@ const Store = (() => {
       "<p class='grand'><span>" + (isProject ? esc(stageText) + (receipt ? " paid" : " due") : receipt ? "Total paid" : "Total due") +
       "</span>" + money(t.total) + "</p></div>" +
       scheduleBlock + paidBlock + refundBlock + bankBlock +
+      (inv.status === "void" ? "<div class='doc-paid'><span class='stamp'>VOID</span><p>This invoice was cancelled. Do not pay it.</p></div>" : "") +
       (inv.notes ? "<div class='doc-notes'><h4>Notes</h4><p>" + esc(inv.notes) + "</p></div>" : "") +
       "<footer class='doc-foot'><p>" + esc(receipt ? settings.thanks : settings.terms) + "</p><p>" +
       esc(settings.phone) + " · " + esc(settings.email) + "</p>" +
       "<p class='fine'>" + esc(policy) + "</p>" +
       "<p class='fine'>Client ID: " + esc(inv.clientId) + " · " + title + " " + esc(inv.id) + "</p></footer></article>"
     );
+  }
+
+  // ===== PAYMENT CHECK: the one gate every "mark as paid" goes through =====
+  // Returns "" when the payment is complete, otherwise the reason it can't be accepted.
+  function paymentProblem(inv, p) {
+    if (!inv || !["sent", "viewed", "processing"].includes(inv.status)) return "This invoice isn't waiting for a payment.";
+    const due = Math.round(totals(inv).total);
+    const got = Math.round(Number(String(p.amount).replace(/[^0-9.]/g, "")));
+    if (!(due > 0)) return "This invoice has no amount to pay.";
+    if (!(got > 0)) return "Enter the amount that arrived.";
+    if (got < due) return "Only " + money(got) + " of " + money(due) + " arrived. No receipt until the rest is in.";
+    if (got > due) return money(got) + " is more than the " + money(due) + " due. Check the amount, or refund the difference first.";
+    if (p.method !== "cash" && String(p.reference || "").trim().length < 4) return "Enter the bank or transaction reference (at least 4 characters).";
+    if (p.date && p.date > isoDay(new Date())) return "The payment date can't be in the future.";
+    const ref = String(p.reference || "").trim().toLowerCase();
+    if (p.method !== "cash" && load().invoices.some((o) => o.id !== inv.id && o.status === "paid" && o.payment &&
+        String(o.payment.reference || "").toLowerCase() === ref)) return "That reference was already used on another paid invoice.";
+    return "";
   }
 
   // ===== REFUNDS =====
@@ -651,7 +670,7 @@ const Store = (() => {
     load, save, update, addClient, clientLabel, createInvoice, createProject, projectInvoices,
     findInvoice, event, totals, progressIndex, money, esc, niceDate, niceTime, availableMethods,
     documentHTML, kindLabel, createSubscription, runSubscriptions, billNow, cycleBill, nextCycleDate,
-    isoDay, refundInfo, displayStatus, termsUrl, PROGRESS, METHODS, SCHEDULE, CYCLES, KEY, blank,
+    isoDay, paymentProblem, refundInfo, displayStatus, termsUrl, PROGRESS, METHODS, SCHEDULE, CYCLES, KEY, blank,
     canHash, makeSecret, checkSecret, newRecoveryCode, newPin, passwordStrength, clientLocked,
   };
 })();
