@@ -1595,6 +1595,9 @@ function clientBoxHTML() {
     goldLine() +
     '<section class="client-box">' +
     "<h2>Send your request</h2>" +
+    '<p class="fine privacy">Your name, phone and email are used only to answer this request and manage your project. They are not sold. ' +
+    'They are saved in this browser and reach us when you press send. You can ask us to see, correct or delete them. ' +
+    '<a href="terms.html" target="_blank" rel="noopener">More in the terms</a>.</p>' +
     '<p class="help">Leave your details, then send us the request on WhatsApp or by email ' +
     "with your estimate filled in.</p>" +
     '<form id="clientForm" novalidate>' +

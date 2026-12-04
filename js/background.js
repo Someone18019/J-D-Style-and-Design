@@ -10,7 +10,11 @@
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
 
-  const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const lessMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let paused = false;
+  try { paused = localStorage.getItem("jdsd-bg-paused") === "1"; } catch (e) {}
+  // "still" is true when the device asks for less motion, or the visitor pressed Pause
+  const still = { get matches() { return lessMotion.matches || paused; } };
   const pointer = { x: -9999, y: -9999, tx: -9999, ty: -9999 };
   let ripples = [];
   let w = 0;
@@ -103,7 +107,19 @@
   window.addEventListener("pointercancel", leave);
   window.addEventListener("resize", resize);
   document.addEventListener("visibilitychange", start);
-  still.addEventListener("change", start);
+  lessMotion.addEventListener("change", start);
+  const toggle = document.getElementById("bgToggle");
+  if (toggle) {
+    const label = () => (toggle.textContent = paused ? "Play background motion" : "Pause background motion");
+    toggle.hidden = false;
+    label();
+    toggle.addEventListener("click", () => {
+      paused = !paused;
+      try { localStorage.setItem("jdsd-bg-paused", paused ? "1" : "0"); } catch (e) {}
+      label();
+      start();
+    });
+  }
   resize();
   start();
 })();

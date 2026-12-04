@@ -163,3 +163,6 @@ body::before { display: none; }
 @keyframes howRise { from { opacity: 0; transform: translateY(14px); } }
 
 .included { margin: -1.5rem 0 2.5rem; max-width: none; }
+
+.bg-toggle { background: none; border: 0; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; padding: 0; }
+.logo, .login { padding-block: 0.4rem; }
