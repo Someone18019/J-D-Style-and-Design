@@ -139,9 +139,11 @@ a { color: var(--gold); }
   .prices td[data-total] { color: var(--gold); }
 }
 
-/* ===== BACKGROUND: mountain ridges, fixed behind the glass ===== */
-body { background: var(--green-deep); }
-body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: url("../images/ridges.svg") center bottom / cover no-repeat; }
-/* the top of the page sits on the open sky, so keep its text on glass too */
+/* ===== BACKGROUND: drawn by js/background.js; the page itself stays see-through ===== */
+html { background: #06261a; }
+body { background: transparent; }
+body::before { display: none; }
 .hero { padding-bottom: 2rem; }
 .site-head { background: rgba(6, 38, 26, 0.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.hero-grid > div { text-shadow: 0 1px 12px rgba(6, 38, 26, 0.9); }
+.hero .btn { text-shadow: none; }

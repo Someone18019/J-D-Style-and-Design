@@ -905,6 +905,7 @@ body::before {
   cursor: pointer;
 }
 
-/* ===== BACKGROUND: same mountain ridges as the home page ===== */
-body { background: #06261a; }
-body::before { background: url("../images/ridges.svg") center bottom / cover no-repeat; }
+/* ===== BACKGROUND: drawn by js/background.js; the page itself stays see-through ===== */
+html { background: #06261a; }
+body { background: transparent; }
+body::before { display: none; }
