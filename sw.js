@@ -1,6 +1,6 @@
 // Service worker: lets the dashboard open offline.
 // Bump VERSION whenever you change a cached file so installed copies update.
-const VERSION = "jdsd-v25";
+const VERSION = "jdsd-v26";
 const SHELL = [
   "dashboard.html",
   "invoice.html",

@@ -56,12 +56,12 @@ function renderLogin(error) {
     "<h1>Client login</h1><p class='hint'>Check your project's progress, make payments and see your payment and refund status.</p>" +
     "<label class='field'>Client ID<input name='clientId' placeholder='JD-XXXXXX' autocomplete='username' autocapitalize='characters'></label>" +
     "<label class='field'>Last 4 digits of your phone number<input name='pin' inputmode='numeric' maxlength='4' autocomplete='off'></label>" +
-    "<label class='field'>Access PIN <span class='hint'>(6 digits, if we gave you one)</span><input name='accessPin' type='password' inputmode='numeric' maxlength='6' autocomplete='one-time-code'></label>" +
+    "<label class='field'>Access PIN <span class='hint'>(6 digits, if you were given one)</span><input name='accessPin' type='password' inputmode='numeric' maxlength='6' autocomplete='one-time-code'></label>" +
     "<p class='form-error' role='alert'>" + esc(error || "") + "</p>" +
     "<button class='btn' type='submit'>Log in</button>" +
     "<p class='hint small'>Your client ID was given when you saved your details at the end of the quiz. " +
-    "Lost it? <a href='https://wa.me/18765060220' target='_blank' rel='noopener'>Message us on WhatsApp</a>.</p>" +
-    "<p class='demo-note'>Demo: you can only log in on the device where your client ID was created.</p></form>";
+    "Lost it? <a href='https://wa.me/18765060220' target='_blank' rel='noopener'>Message me on WhatsApp</a>.</p>" +
+    "<p class='demo-note'>For now, login only works on the phone or computer you used to send your request. On another one, message me on WhatsApp.</p></form>";
   portal.querySelector("[name=clientId]").focus();
 }
 
@@ -146,7 +146,7 @@ function render() {
     upcomingHTML(project) +
     subsHTML(subs, data) +
     historyHTML(paid, data.settings) +
-    "<p class='hint center'>Questions about your project? <a href='https://wa.me/18765060220' target='_blank' rel='noopener'>Message us on WhatsApp</a> · " +
+    "<p class='hint center'>Questions about your project? <a href='https://wa.me/18765060220' target='_blank' rel='noopener'>Message me on WhatsApp</a> · " +
     "<a href='terms.html'>Terms and Conditions</a></p>";
 }
 

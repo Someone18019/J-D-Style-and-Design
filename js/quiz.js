@@ -1047,9 +1047,9 @@ function bonusLines() {
 function buildSummary() {
   const recurring = items.filter((it) => it.billing === "recurring");
 
-  // 1. Primary payment: the estimate box moves in here and lists everything
+  // 1. One-time cost: the estimate box moves in here and lists everything
   //    (items, what's included free, and the three-part payment split)
-  let html = sectionHead("Primary payment", "one-time fee");
+  let html = sectionHead("One-time cost", "one-time fee");
   html += '<div id="estimateSlot"></div>';   // estimator moves in here
   // Not part of the primary payment
   html += noticeBox(
@@ -1319,10 +1319,10 @@ function scheduleRows() {
 }
 
 function renderBreakdown() {
-  // 1. Primary payment
+  // 1. One-time cost
   let html =
     '<li style="border:0;padding-top:0.8rem;font-weight:700;color:var(--green)">' +
-    "Primary payment (website build)</li>" +
+    "One-time cost (your website)</li>" +
     rowsFor("once", false) +
     includedRows() +
     scheduleRows();
@@ -1407,7 +1407,7 @@ function animateTotal() {
 function updateCounter() {
   items = buildItems();
   counter.querySelector(".counter-label").textContent =
-    "Estimate (Primary payment)";
+    "Estimate (one-time)";
   renderBreakdown();
   updateRecurringLine();
   animateTotal();
@@ -1678,7 +1678,7 @@ function requestText(c) {
     c.email ? "Email: " + c.email : "",
     type ? "Site type: " + type.label : "",
     "",
-    "Estimate (primary payment): " + format(once),
+    "Estimate (one-time cost): " + format(once),
     ...items.filter((it) => it.billing === "once" && it.amount !== null).map((it) => "- " + it.name + ": " + (it.amount ? format(it.amount) : "Free")),
   ];
   if (hasRecurring(state.answers)) {
