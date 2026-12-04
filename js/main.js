@@ -38,3 +38,15 @@ if (typeof Store !== "undefined") {
     if (a && !a.on) el.remove();
   });
 }
+
+// "How it goes": play the steps when the list scrolls into view (skipped if the device asks for less motion)
+const how = document.querySelector(".how");
+if (how && "IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  [...how.children].forEach((li, i) => li.style.setProperty("--i", i));
+  how.classList.add("anim");
+  new IntersectionObserver((entries, watcher) => {
+    if (!entries[0].isIntersecting) return;
+    how.classList.add("play");
+    watcher.disconnect();
+  }, { threshold: 0.25 }).observe(how);
+}

@@ -147,3 +147,17 @@ body::before { display: none; }
 .site-head { background: rgba(6, 38, 26, 0.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 .hero-grid > div { text-shadow: 0 1px 12px rgba(6, 38, 26, 0.9); }
 .hero .btn { text-shadow: none; }
+
+/* ===== "HOW IT GOES": steps play one after another when scrolled into view ===== */
+.how li { position: relative; border-top: 0; padding-top: calc(0.75rem + 3px); transition: transform 0.25s ease; }
+.how li::after { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 3px; background: var(--gold); transform-origin: left; transition: box-shadow 0.25s ease; }
+.how li::before { display: inline-block; }
+.how li:hover { transform: translateY(-4px); }
+.how li:hover::after { box-shadow: 0 0 14px rgba(212, 169, 55, 0.8); }
+/* js/main.js adds .anim (hide first) and .play (run). Without them everything simply shows. */
+.how.anim:not(.play) li::after { transform: scaleX(0); }
+.how.anim:not(.play) li > *, .how.anim:not(.play) li::before { opacity: 0; }
+.how.anim.play li::after { animation: howLine 0.5s ease-out both; animation-delay: calc(var(--i) * 0.35s); }
+.how.anim.play li > *, .how.anim.play li::before { animation: howRise 0.5s ease-out both; animation-delay: calc(var(--i) * 0.35s + 0.25s); }
+@keyframes howLine { from { transform: scaleX(0); } }
+@keyframes howRise { from { opacity: 0; transform: translateY(14px); } }
