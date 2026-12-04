@@ -102,6 +102,7 @@ function payBoxHTML(inv, s, t) {
       esc(Store.METHODS[inv.payment.method]) + "</b>" +
       (inv.payment.reference ? " (reference " + esc(inv.payment.reference) + ")" : "") +
       ". We'll confirm once it arrives, and your receipt will appear here.</p></div>" +
+      sendDetailsHTML(inv, s) +
       "<p class='hint'>Submitted " + esc(niceTime(inv.events[inv.events.length - 1].at)) + "</p>" +
       "<p class='fine'>Client ID: " + esc(inv.clientId) + " · Invoice " + esc(inv.id) + "</p>"
     );
@@ -124,6 +125,27 @@ function payBoxHTML(inv, s, t) {
       : "<p class='hint'>" + (agreed ? "Choose how you'd like to pay." : "Tick the box above to choose how to pay.") + "</p>") +
     "<p class='fine'>Client ID: " + esc(inv.clientId) + " · Invoice " + esc(inv.id) + "</p>"
   );
+}
+
+// There is no server, so the client sends us what they paid. It is only a notice:
+// the receipt still waits until we check the money arrived.
+function sendDetailsHTML(inv, s) {
+  const p = inv.payment || {};
+  let to = String(s.phone || "").replace(/\D/g, "");
+  if (to.length === 7) to = "1876" + to;
+  else if (to.length === 10) to = "1" + to;
+  if (to.length < 11 || !p.claimed) return "";
+  const text = [
+    "Payment sent, please check.",
+    "Invoice: " + inv.id,
+    "Client ID: " + inv.clientId,
+    "Paid by: " + Store.METHODS[p.method],
+    "Amount: " + money(p.claimed),
+    "Reference: " + p.reference,
+    "Date sent: " + p.sentOn,
+  ].join("\n");
+  return "<a class='btn' target='_blank' rel='noopener' href='" + esc("https://wa.me/" + to + "?text=" + encodeURIComponent(text)) +
+    "'>Send us these details on WhatsApp</a>";
 }
 
 // ===== REFUNDS (client side) =====
