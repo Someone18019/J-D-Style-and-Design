@@ -60,8 +60,8 @@ function renderLogin(error) {
     "<p class='form-error' role='alert'>" + esc(error || "") + "</p>" +
     "<button class='btn' type='submit'>Log in</button>" +
     "<p class='hint small'>Your client ID was given when you saved your details at the end of the quiz. " +
-    "Lost it? <a href='https://wa.me/18765060220' target='_blank' rel='noopener'>Message me on WhatsApp</a>.</p>" +
-    "<p class='demo-note'>For now, login only works on the phone or computer you used to send your request. On another one, message me on WhatsApp.</p></form>";
+    "Lost it? <a href='https://wa.me/18765060220' target='_blank' rel='noopener'>Message us on WhatsApp</a>.</p>" +
+    "<p class='demo-note'>For now, login only works on the phone or computer you used to send your request. On another one, message us on WhatsApp.</p></form>";
   portal.querySelector("[name=clientId]").focus();
 }
 
@@ -146,7 +146,7 @@ function render() {
     upcomingHTML(project) +
     subsHTML(subs, data) +
     historyHTML(paid, data.settings) +
-    "<p class='hint center'>Questions about your project? <a href='https://wa.me/18765060220' target='_blank' rel='noopener'>Message me on WhatsApp</a> · " +
+    "<p class='hint center'>Questions about your project? <a href='https://wa.me/18765060220' target='_blank' rel='noopener'>Message us on WhatsApp</a> · " +
     "<a href='terms.html'>Terms and Conditions</a></p>";
 }
 

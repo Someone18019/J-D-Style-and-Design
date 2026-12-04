@@ -369,7 +369,7 @@ const QUESTIONS = [
     required: true,
     options: [
       { value: "yes", label: "Yes", desc: "I already own one and want to use it." },
-      { value: "no", label: "No, or not sure", desc: "Include one. I can check with you later." },
+      { value: "no", label: "No, or not sure", desc: "Include one. We can check with you later." },
     ],
   },
   {
@@ -1584,7 +1584,7 @@ function clientBoxHTML() {
       goldLine() +
       '<section class="client-box done">' +
       '<p class="client-id">Details saved · your client ID <b>' + Store.esc(c.id) + "</b></p>" +
-      '<p class="help">Your request only reaches me once you send it on WhatsApp or by email.</p>' +
+      '<p class="help">Your request only reaches us once you send it on WhatsApp or by email.</p>' +
       '<a class="nav-btn primary send-main" target="_blank" rel="noopener" data-send="whatsapp" href="#">Send on WhatsApp</a>' +
       '<div class="send-more"><a data-send="email" href="#">Send by email instead</a>' +
       '<button type="button" id="showSent">View my details</button></div>' +
@@ -1595,7 +1595,7 @@ function clientBoxHTML() {
     goldLine() +
     '<section class="client-box">' +
     "<h2>Send your request</h2>" +
-    '<p class="help">Leave your details, then send me the request on WhatsApp or by email ' +
+    '<p class="help">Leave your details, then send us the request on WhatsApp or by email ' +
     "with your estimate filled in.</p>" +
     '<form id="clientForm" novalidate>' +
     '<label>Your name<input name="name" autocomplete="name" /></label>' +
@@ -1630,7 +1630,7 @@ stage.addEventListener("submit", (e) => {
     return f.elements.name.focus();
   }
   if (val("phone").replace(/\D/g, "").length < 7) {
-    error.textContent = "Please enter a phone number I can reach you on.";
+    error.textContent = "Please enter a phone number we can reach you on.";
     return f.elements.phone.focus();
   }
   if (val("email") && !f.elements.email.checkValidity()) {
@@ -1709,7 +1709,7 @@ function showRequestSent(c) {
     '<div class="sent-box" role="dialog" aria-modal="true" aria-labelledby="sentTitle">' +
     '<svg class="sent-tick" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-15"/></svg>' +
     '<h2 id="sentTitle">Your details are saved</h2>' +
-    "<p>Thanks, " + esc(c.name || c.business) + ". <b>One more step:</b> send me your request so we can " +
+    "<p>Thanks, " + esc(c.name || c.business) + ". <b>One more step:</b> send us your request so we can " +
     "go over your site and confirm the price. Your client ID and estimate are filled in for you.</p>" +
     '<div class="sent-id"><span>Your client ID</span><b>' + esc(c.id) + "</b>" +
     '<button type="button" class="copy-id" data-copy="' + esc(c.id) + '">Copy</button></div>' +
