@@ -209,52 +209,92 @@ let lastViewKey = "";
 window.addEventListener("hashchange", route);
 
 // ===== OVERVIEW: stats, live payment progress, activity =====
+// A WhatsApp link with the message typed in (Jamaican numbers get the 1-876 code added)
+function waLink(phone, text) {
+  let d = String(phone || "").replace(/\D/g, "");
+  if (d.length === 7) d = "1876" + d;
+  else if (d.length === 10) d = "1" + d;
+  return d.length >= 11 ? "https://wa.me/" + d + "?text=" + encodeURIComponent(text) : "";
+}
+
+// What needs doing today, most urgent first
+function todoList(data) {
+  const today = Store.isoDay(new Date());
+  const business = data.settings.businessName;
+  const out = [];
+  const add = (kind, title, meta, links) => out.push({ kind, title, meta, links });
+  const who = (inv) => Store.clientLabel(clientOf(data, inv.clientId));
+  const open = (inv, label) => ({ label, href: "#invoice/" + encodeURIComponent(inv.id) });
+  const message = (c, text) => {
+    const href = c && waLink(c.phone, text);
+    return href ? [{ label: "WhatsApp", href, external: true }] : [];
+  };
+
+  data.invoices.filter((i) => i.status === "processing").forEach((i) =>
+    add("money", "Check that " + money(Store.totals(i).total) + " arrived", who(i) + " \u00b7 " + i.id, [open(i, "Confirm")]));
+  data.invoices.filter((i) => i.status !== "void" && i.refundRequest && !i.refundRequest.closed).forEach((i) =>
+    add("urgent", "Answer a refund request", who(i) + " \u00b7 " + i.id, [open(i, "Review")]));
+  data.invoices.filter((i) => ["sent", "viewed"].includes(i.status) && i.dueDate < today).forEach((i) => {
+    const c = clientOf(data, i.clientId);
+    add("urgent", money(Store.totals(i).total) + " is overdue", who(i) + " \u00b7 was due " + niceDate(i.dueDate),
+      [...message(c, "Hi " + (c ? c.name || c.business : "") + ", a reminder from " + business + ": invoice " + i.id + " was due " + niceDate(i.dueDate) + ". You can view and pay it here: " + clientLink(i)), open(i, "Open")]);
+  });
+  data.clients.filter((c) => c.source === "quiz" && !data.invoices.some((i) => i.clientId === c.id)).forEach((c) =>
+    add("new", "Reply to a new request", Store.clientLabel(c) + (c.siteType ? " \u00b7 " + c.siteType : "") + " \u00b7 " + niceDate(c.createdAt),
+      [...message(c, "Hi " + (c.name || c.business) + ", this is " + business + ". Thanks for your website request. When is a good time to talk it through?"), { label: "Make invoice", href: "#invoice/new" }]));
+  data.invoices.filter((i) => i.status === "draft").forEach((i) =>
+    add("draft", "Finish and send a draft", who(i) + " \u00b7 " + i.id, [open(i, "Open")]));
+  return out;
+}
+
 function renderOverview(data) {
   const live = data.invoices.filter((i) => !["draft", "void"].includes(i.status));
   const sum = (list) => list.reduce((s, i) => s + Store.totals(i).total, 0);
-  const outstanding = live.filter((i) => i.status !== "paid");
-  const waiting = live.filter((i) => i.status === "processing");
+  const unpaid = live.filter((i) => i.status !== "paid");
   const paid = live.filter((i) => i.status === "paid");
-  const refundAsks = live.filter((i) => i.refundRequest && !i.refundRequest.closed);
   const refunded = paid.reduce((s, i) => s + (i.refunds || []).reduce((a, x) => a + x.amount, 0), 0);
+  const month = Store.isoDay(new Date()).slice(0, 7);
+  const paidThisMonth = paid.filter((i) => i.payment && String(i.payment.paidAt).slice(0, 7) === month);
 
-  live.sort((a, b) => (lastEvent(b).at > lastEvent(a).at ? 1 : -1));
+  const root = tpl("tpl-overview");
+  const todos = todoList(data);
+  todos.forEach((t) => {
+    const row = tpl("tpl-todo").firstElementChild;
+    row.dataset.kind = t.kind;
+    fill(row, { title: t.title, meta: t.meta });
+    t.links.forEach((l) => {
+      const a = document.createElement("a");
+      a.className = "btn small" + (l.external ? "" : " ghost");
+      a.textContent = l.label;
+      a.href = l.href;
+      if (l.external) { a.target = "_blank"; a.rel = "noopener"; }
+      slot(row, "links").append(a);
+    });
+    slot(root, "todos").append(row);
+  });
+  showIf(root, "nothing", !todos.length);
 
-  const tracks = live.length
-    ? live.map((inv) => trackHTML(data, inv)).join("")
-    : "<p class='empty'>No invoices sent yet. Create one under Invoices, or load the sample data.</p>";
+  slot(root, "stats").innerHTML =
+    stat("Owed to you", money(sum(unpaid)), unpaid.length + " unpaid invoice(s)") +
+    stat("Paid this month", money(sum(paidThisMonth)), paidThisMonth.length + " invoice(s)") +
+    stat("Paid all time", money(sum(paid) - refunded), data.clients.length + " client(s)");
 
-  const events = data.invoices
+  live.sort((x, y) => (lastEvent(y).at > lastEvent(x).at ? 1 : -1));
+  if (live.length) slot(root, "tracks").innerHTML = live.map((inv) => trackHTML(data, inv)).join("");
+
+  data.invoices
     .flatMap((inv) => inv.events.map((e) => ({ ...e, inv })))
-    .sort((a, b) => (b.at > a.at ? 1 : -1))
-    .slice(0, 12);
-
-  main.innerHTML =
-    "<header class='view-head'><div><h1>Overview</h1><p>Payments update here as clients pay.</p></div>" +
-    "<a class='btn' href='#invoice/new'>+ New invoice</a></header>" +
-    "<section class='stats'>" +
-    stat("Outstanding", money(sum(outstanding)), outstanding.length + " invoice(s)") +
-    stat("Awaiting your confirmation", waiting.length, money(sum(waiting))) +
-    stat("Paid", money(sum(paid) - refunded), paid.length + " invoice(s)" + (refunded ? " · " + money(refunded) + " refunded" : "")) +
-    stat("Refund requests", refundAsks.length, refundAsks.length ? "waiting for you" : "none open") +
-    stat("Clients", data.clients.length, data.clients.filter((c) => c.source === "quiz").length + " from the quiz") +
-    "</section>" +
-    "<div class='overview-grid'>" +
-    "<section class='section glass'><div class='view-head'><h2>Payment progress</h2><span class='live'>Live</span></div>" +
-    "<div class='track-list'>" + tracks + "</div></section>" +
-    "<section class='section glass'><h2>Recent activity</h2>" +
-    (events.length
-      ? "<ul class='feed'>" +
-        events
-          .map(
-            (e) =>
-              "<li><span><a href='#invoice/" + esc(e.inv.id) + "'>" + esc(e.inv.id) + "</a> " + esc(e.text) +
-              "</span><time>" + esc(niceTime(e.at)) + "</time></li>",
-          )
-          .join("") +
-        "</ul>"
-      : "<p class='empty'>Nothing yet.</p>") +
-    "</section></div>";
+    .sort((x, y) => (y.at > x.at ? 1 : -1))
+    .slice(0, 8)
+    .forEach((e) => {
+      const li = tpl("tpl-feed").firstElementChild;
+      const a = li.querySelector("a");
+      a.href = "#invoice/" + encodeURIComponent(e.inv.id);
+      a.textContent = e.inv.id;
+      fill(li, { text: " " + e.text, time: niceTime(e.at) });
+      slot(root, "feed").append(li);
+    });
+  main.replaceChildren(root);
 }
 
 function stat(label, value, sub) {

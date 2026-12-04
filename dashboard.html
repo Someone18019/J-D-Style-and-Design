@@ -481,6 +481,36 @@
     </template>
 
 
+    <!-- Home > Overview: what needs doing first, then the money -->
+    <template id="tpl-overview">
+      <header class="view-head">
+        <div><h1>Today</h1><p>What needs you, then where the money stands.</p></div>
+        <a class="btn" href="#invoice/new">+ New invoice</a>
+      </header>
+      <section class="section glass">
+        <h2>To do</h2>
+        <ul class="todo" data-slot="todos"></ul>
+        <p class="empty" data-show="nothing">Nothing is waiting on you.</p>
+      </section>
+      <section class="stats" data-slot="stats"></section>
+      <div class="overview-grid">
+        <section class="section glass">
+          <h2>Invoices out</h2>
+          <div class="track-list" data-slot="tracks"><p class="empty">No invoices sent yet.</p></div>
+        </section>
+        <section class="section glass">
+          <h2>Recent activity</h2>
+          <ul class="feed" data-slot="feed"></ul>
+        </section>
+      </div>
+    </template>
+    <template id="tpl-todo">
+      <li><div><b data-fill="title"></b><span class="hint" data-fill="meta"></span></div><div class="btn-row" data-slot="links"></div></li>
+    </template>
+    <template id="tpl-feed">
+      <li><span><a></a><span data-fill="text"></span></span><time data-fill="time"></time></li>
+    </template>
+
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script src="js/https.js"></script>

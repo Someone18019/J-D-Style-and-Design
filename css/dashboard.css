@@ -1818,3 +1818,11 @@ body.locked .dash {
     padding: 0.6rem 0;
   }
 }
+
+/* ===== TODAY: the to-do list on the Overview ===== */
+.todo { list-style: none; margin: 0; padding: 0; }
+.todo li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 0 0.75rem 0.9rem; border-left: 3px solid var(--gold); margin-bottom: 0.5rem; }
+.todo li[data-kind="urgent"] { border-left-color: #e5484d; }
+.todo li[data-kind="money"] { border-left-color: #3ddc84; }
+.todo li[data-kind="draft"] { border-left-color: rgba(255, 255, 255, 0.3); }
+.todo .hint { display: block; margin: 0; }
